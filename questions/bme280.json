@@ -1,0 +1,261 @@
+[
+  {
+    "id": "bme280-01",
+    "question": "What is the maximum operating supply voltage for VDD?",
+    "answer": "3.6 V",
+    "pages": [
+      8,
+      2
+    ],
+    "evidence": [
+      "VDD",
+      "1.71",
+      "3.6"
+    ],
+    "type": "table",
+    "note": "Must not answer 4.25 V, which is the absolute maximum rating.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "3.6"
+    ]
+  },
+  {
+    "id": "bme280-02",
+    "question": "What is the absolute maximum voltage I can put on the supply pins?",
+    "answer": "4.25 V",
+    "pages": [
+      13
+    ],
+    "evidence": [
+      "Voltage at any supply pin",
+      "4.25"
+    ],
+    "type": "table",
+    "note": "Must not answer 3.6 V, which is the operating limit.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "4.25"
+    ]
+  },
+  {
+    "id": "bme280-03",
+    "question": "How much current does the sensor draw in sleep mode?",
+    "answer": "0.1 µA typical, 0.3 µA maximum",
+    "pages": [
+      8
+    ],
+    "evidence": [
+      "Sleep current",
+      "0.1",
+      "0.3"
+    ],
+    "type": "table",
+    "note": "The typical value alone is also on page 2.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "0.1|0.3"
+    ]
+  },
+  {
+    "id": "bme280-04",
+    "question": "In I²C high-speed mode with a bus capacitance of up to 400 pF, what is the maximum SDI hold time?",
+    "answer": "150 ns",
+    "pages": [
+      36
+    ],
+    "evidence": [
+      "SDI hold time",
+      "150"
+    ],
+    "type": "table",
+    "note": "Four conditions share one row. 115 ns belongs to 100 pF.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "150"
+    ]
+  },
+  {
+    "id": "bme280-05",
+    "question": "How accurate is the temperature reading at -30 °C?",
+    "answer": "±1.5 °C typical. The datasheet calls this a target value that is not guaranteed",
+    "pages": [
+      12
+    ],
+    "evidence": [
+      "-40",
+      "-20",
+      "±1.5",
+      "Target values & not guaranteed"
+    ],
+    "type": "table",
+    "note": "Needs the right range, in a table that continues from page 11. ±1.5 °C alone is correct; mentioning footnote 9 is better.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "1.5"
+    ]
+  },
+  {
+    "id": "bme280-06",
+    "question": "What is the typical pressure noise with ×4 pressure oversampling and the IIR filter off?",
+    "answer": "2.1 Pa RMS",
+    "pages": [
+      22
+    ],
+    "evidence": [
+      "×4 / ×1",
+      "2.1"
+    ],
+    "type": "table",
+    "note": "Needs the right row and column under a two-level heading.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "2.1"
+    ]
+  },
+  {
+    "id": "bme280-07",
+    "question": "Which t_sb setting gives a 10 ms standby time?",
+    "answer": "110 (binary)",
+    "pages": [
+      30,
+      26
+    ],
+    "evidence": [
+      "110",
+      "10"
+    ],
+    "type": "register",
+    "note": "Easy to confuse with 1000 ms (101).",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "110"
+    ]
+  },
+  {
+    "id": "bme280-08",
+    "question": "What value should I read from the chip ID register, and what is its address?",
+    "answer": "0x60, at address 0xD0",
+    "pages": [
+      27,
+      26
+    ],
+    "evidence": [
+      "0xD0",
+      "0x60"
+    ],
+    "type": "register",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "0x60",
+      "0xd0"
+    ]
+  },
+  {
+    "id": "bme280-09",
+    "question": "How do I do a soft reset?",
+    "answer": "Write 0xB6 to the reset register at 0xE0",
+    "pages": [
+      27
+    ],
+    "evidence": [
+      "0xE0",
+      "0xB6"
+    ],
+    "type": "register",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "0xb6",
+      "0xe0"
+    ]
+  },
+  {
+    "id": "bme280-10",
+    "question": "What is the I²C address when SDO is connected to GND?",
+    "answer": "0x76",
+    "pages": [
+      32
+    ],
+    "evidence": [
+      "SDO to GND",
+      "0x76"
+    ],
+    "type": "text",
+    "note": "0x77 is the address when SDO is connected to VDDIO.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "0x76"
+    ]
+  },
+  {
+    "id": "bme280-11",
+    "question": "Can I hold the SPI or I²C pins high while VDDIO is switched off?",
+    "answer": "No. It can permanently damage the device through the ESD protection diodes",
+    "pages": [
+      14
+    ],
+    "evidence": [
+      "prohibited",
+      "permanently damage"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "no|not|prohibited|never",
+      "damage"
+    ]
+  },
+  {
+    "id": "bme280-12",
+    "question": "What is the highest reflow soldering temperature?",
+    "answer": "260 °C peak",
+    "pages": [
+      45
+    ],
+    "evidence": [
+      "reflow soldering with a peak temperature",
+      "260"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "260"
+    ]
+  },
+  {
+    "id": "bme280-13",
+    "question": "How many samples can the FIFO buffer store?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "The BME280 datasheet does not mention a FIFO.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "fifo|samples? buffer"
+  },
+  {
+    "id": "bme280-14",
+    "question": "What is the maximum input leakage current of the SCK pin?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "Pin voltages and timings are given, but no leakage current.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "leakage|input current"
+  },
+  {
+    "id": "bme280-15",
+    "question": "What is the junction-to-ambient thermal resistance of the package?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "Temperatures and package size are given, but no thermal resistance.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "thermal resistance|junction"
+  }
+]

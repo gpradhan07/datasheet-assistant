@@ -1,0 +1,34 @@
+{
+  "about": "Popular parts that KiCad does not list, or lists with a link that no longer works. Each link was opened and checked on 29 December 2026.",
+  "replace": {
+    "ATmega(48|88|168|328)P?-": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+    "MPU-60[05]0": "https://product.tdk.com/system/files/dam/doc/product/sensor/mortion-inertial/imu/data_sheet/mpu-6000-datasheet1.pdf",
+    "MCP2515": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP2515-Stand-Alone-CAN-Controller-with-SPI-20001801J.pdf",
+    "HX711": "https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf",
+    "TB6612FNG": "https://cdn.sparkfun.com/datasheets/Robotics/TB6612FNG.pdf",
+    "BNO055": "https://cdn-shop.adafruit.com/datasheets/BST_BNO055_DS000_12.pdf",
+    "BMP280": "https://cdn-shop.adafruit.com/datasheets/BST-BMP280-DS001-11.pdf",
+    "SHT3[015]A?-DIS": "https://cdn-shop.adafruit.com/product-files/2857/Sensirion_Humidity_SHT3x_Datasheet_digital-767294.pdf",
+    "SX127[6789]": "https://cdn-shop.adafruit.com/product-files/3179/sx1276_77_78_79.pdf",
+    "CH340[A-Z]?$": "https://cdn.sparkfun.com/assets/5/0/a/8/5/CH340DS1.PDF",
+    "IRF540N": "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irf540n-datasheet-en.pdf",
+    "L298N": "https://www.st.com/resource/en/datasheet/l298.pdf"
+  },
+  "add": [
+    ["SSD1306", "", "128x64 OLED display controller", "https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf"],
+    ["A4988", "QFN-28", "Stepper motor driver with translator, 35 V, 2 A", "https://www.allegromicro.com/-/media/files/datasheets/a4988-datasheet.pdf"],
+    ["DRV8825", "HTSSOP-28", "Stepper motor driver, 45 V, 2.5 A", "https://www.ti.com/lit/ds/symlink/drv8825.pdf"],
+    ["CD4017B", "DIP-16", "Decade counter with 10 decoded outputs", "https://www.ti.com/lit/ds/symlink/cd4017b.pdf"],
+    ["P2N2222A", "TO-92-3", "NPN transistor, 40 V, 600 mA", "https://www.onsemi.com/pdf/datasheet/p2n2222a-d.pdf"],
+    ["2N2222A", "TO-92-3", "NPN transistor, 40 V, 600 mA (P2N2222A)", "https://www.onsemi.com/pdf/datasheet/p2n2222a-d.pdf"],
+    ["ESP32", "QFN-48", "Wi-Fi and Bluetooth microcontroller, dual-core 240 MHz", "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf"],
+    ["RP2040", "QFN-56", "Dual-core Arm Cortex-M0+ microcontroller", "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf"],
+    ["ADXL345", "LGA-14", "3-axis accelerometer, ±16 g", "https://www.analog.com/media/en/technical-documentation/data-sheets/ADXL345.pdf"],
+    ["AD8232", "QFN-20", "Heart rate monitor front end", "https://www.analog.com/media/en/technical-documentation/data-sheets/AD8232.pdf"],
+    ["DHT22", "", "Temperature and humidity sensor (AM2302)", "https://cdn-shop.adafruit.com/datasheets/DHT22.pdf"],
+    ["HC-SR04", "", "Ultrasonic distance sensor", "https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf"],
+    ["WS2812B", "", "RGB LED with built-in controller", "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf"],
+    ["PCA9685", "TSSOP-28", "16-channel PWM LED and servo driver, I²C", "https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf"],
+    ["IRLB8721", "TO-220-3", "N-channel MOSFET, 30 V, 62 A", "https://cdn-shop.adafruit.com/datasheets/irlb8721pbf.pdf"]
+  ]
+}

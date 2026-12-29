@@ -1,0 +1,62 @@
+[
+  {
+    "id": "rp2350-search-1",
+    "question": "How many analog inputs does each package have?",
+    "pages": [
+      14,
+      15
+    ]
+  },
+  {
+    "id": "rp2350-search-2",
+    "question": "How many UARTs does it have?",
+    "pages": [
+      14,
+      833
+    ]
+  },
+  {
+    "id": "rp2350-search-3",
+    "question": "How many PWM channels are there?",
+    "pages": [
+      14,
+      975,
+      976
+    ]
+  },
+  {
+    "id": "rp2350-search-4",
+    "question": "What crystal frequency does the PLL need at least?",
+    "pages": [
+      507
+    ]
+  },
+  {
+    "id": "rp2350-search-5",
+    "question": "How big is the QFN-80 package?",
+    "pages": [
+      14,
+      17,
+      1329,
+      1331,
+      1332
+    ]
+  },
+  {
+    "id": "rp2350-search-6",
+    "question": "Which register holds the chip identifier?",
+    "pages": [
+      1165,
+      1166
+    ]
+  },
+  {
+    "id": "rp2350-search-7",
+    "question": "How many DMA channels are there?",
+    "pages": [
+      1011,
+      1012,
+      1054
+    ]
+  }
+]

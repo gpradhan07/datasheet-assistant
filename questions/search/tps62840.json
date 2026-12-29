@@ -1,0 +1,50 @@
+[
+  {
+    "id": "tps62840-search-1",
+    "question": "How much output current can it deliver?",
+    "pages": [
+      1,
+      3,
+      6
+    ]
+  },
+  {
+    "id": "tps62840-search-2",
+    "question": "What does the STOP pin do?",
+    "pages": [
+      14,
+      5,
+      1
+    ]
+  },
+  {
+    "id": "tps62840-search-3",
+    "question": "How much current does it use in 100% duty cycle mode?",
+    "pages": [
+      7,
+      1
+    ]
+  },
+  {
+    "id": "tps62840-search-4",
+    "question": "What is the resistance of the high-side switch?",
+    "pages": [
+      8
+    ]
+  },
+  {
+    "id": "tps62840-search-5",
+    "question": "What happens if the output is shorted?",
+    "pages": [
+      14
+    ]
+  },
+  {
+    "id": "tps62840-search-6",
+    "question": "What does the EN pin do?",
+    "pages": [
+      5,
+      12
+    ]
+  }
+]

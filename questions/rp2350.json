@@ -1,0 +1,222 @@
+[
+  {
+    "id": "rp2350-01",
+    "question": "How much on-chip SRAM does it have?",
+    "answer": "520 kB",
+    "pages": [
+      14
+    ],
+    "evidence": [
+      "520 kB on-chip SRAM"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "520"
+    ]
+  },
+  {
+    "id": "rp2350-02",
+    "question": "How much one-time-programmable storage is there?",
+    "answer": "8 kB",
+    "pages": [
+      14
+    ],
+    "evidence": [
+      "8 kB of one-time-programmable storage"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "8"
+    ]
+  },
+  {
+    "id": "rp2350-03",
+    "question": "How many GPIO pins does the RP2350B have?",
+    "answer": "48",
+    "pages": [
+      14,
+      539
+    ],
+    "evidence": [
+      "RP2350B",
+      "48"
+    ],
+    "type": "table",
+    "note": "The RP2350A has 30.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "48"
+    ]
+  },
+  {
+    "id": "rp2350-04",
+    "question": "What is the absolute maximum IOVDD supply voltage?",
+    "answer": "3.63 V",
+    "pages": [
+      1336
+    ],
+    "evidence": [
+      "Absolute maximum ratings",
+      "IOVDD",
+      "3.63"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "3.63"
+    ]
+  },
+  {
+    "id": "rp2350-05",
+    "question": "What is the junction-to-ambient thermal resistance of the RP2350A in still air?",
+    "answer": "40.542 °C/W",
+    "pages": [
+      1326
+    ],
+    "evidence": [
+      "Thermal data for the QFN-60 package",
+      "40.542"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "40.542"
+    ]
+  },
+  {
+    "id": "rp2350-06",
+    "question": "How many PIO state machines are there?",
+    "answer": "12, four in each of three PIO blocks",
+    "pages": [
+      14,
+      792
+    ],
+    "evidence": [
+      "12 × PIO state machines"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "12"
+    ]
+  },
+  {
+    "id": "rp2350-07",
+    "question": "What is the nominal brownout detection threshold at power-on?",
+    "answer": "0.946 V",
+    "pages": [
+      465
+    ],
+    "evidence": [
+      "nominal value of 0.946V at initial power-on"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "0.946"
+    ]
+  },
+  {
+    "id": "rp2350-08",
+    "question": "What input voltage range does the core voltage regulator accept on VREG_VIN?",
+    "answer": "2.7 V to 5.5 V",
+    "pages": [
+      408,
+      18
+    ],
+    "evidence": [
+      "2.7 V to 5.5 V"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "2.7",
+      "5.5"
+    ]
+  },
+  {
+    "id": "rp2350-09",
+    "question": "How strong is the internal pull-up on the RUN pin?",
+    "answer": "About 50 kΩ",
+    "pages": [
+      18
+    ],
+    "evidence": [
+      "internal (on-chip) pull-up resistor to IOVDD of about",
+      "50 kΩ"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "50"
+    ]
+  },
+  {
+    "id": "rp2350-10",
+    "question": "How many effective bits (ENOB) does the ADC have?",
+    "answer": "9.2",
+    "pages": [
+      964
+    ],
+    "evidence": [
+      "12-bit with 9.2 ENOB"
+    ],
+    "type": "text",
+    "note": "12 bits is the nominal resolution.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "9.2"
+    ]
+  },
+  {
+    "id": "rp2350-11",
+    "question": "What is the longest watchdog timeout?",
+    "answer": "About 16 seconds",
+    "pages": [
+      1110,
+      1109,
+      335
+    ],
+    "evidence": [
+      "0xffffff which corresponds to approximately 16 seconds"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "16|16.7"
+    ]
+  },
+  {
+    "id": "rp2350-12",
+    "question": "How many CAN bus controllers does it have?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "CAN bus|CAN controller|CAN.FD"
+  },
+  {
+    "id": "rp2350-13",
+    "question": "How many DAC output channels does it have?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "digital.to.analog|DAC (channel|output|converter)"
+  }
+]

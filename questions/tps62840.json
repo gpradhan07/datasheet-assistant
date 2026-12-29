@@ -1,0 +1,222 @@
+[
+  {
+    "id": "tps62840-01",
+    "question": "What is the maximum recommended input voltage?",
+    "answer": "6.5 V",
+    "pages": [
+      6,
+      1
+    ],
+    "evidence": [
+      "Supply voltage VIN",
+      "6.5"
+    ],
+    "type": "table",
+    "note": "Not 7 V, the absolute maximum.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "6.5"
+    ]
+  },
+  {
+    "id": "tps62840-02",
+    "question": "What is the absolute maximum voltage on the VIN pin?",
+    "answer": "7 V",
+    "pages": [
+      6
+    ],
+    "evidence": [
+      "Absolute Maximum Ratings",
+      "7 V"
+    ],
+    "type": "table",
+    "note": "Not 6.5 V, the operating limit.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "7"
+    ]
+  },
+  {
+    "id": "tps62840-03",
+    "question": "What is the junction-to-ambient thermal resistance of the DGR package?",
+    "answer": "54.4 °C/W",
+    "pages": [
+      6
+    ],
+    "evidence": [
+      "Junction-to-ambient thermal resistance",
+      "54.4"
+    ],
+    "type": "table",
+    "note": "46.9 is for the evaluation board.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "54.4"
+    ]
+  },
+  {
+    "id": "tps62840-04",
+    "question": "How much input current does it draw with no load at 1.8 V output?",
+    "answer": "60 nA typical",
+    "pages": [
+      7,
+      1
+    ],
+    "evidence": [
+      "No load operating input current",
+      "60"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "60"
+    ]
+  },
+  {
+    "id": "tps62840-05",
+    "question": "What is the typical switching frequency?",
+    "answer": "1.8 MHz",
+    "pages": [
+      8,
+      1
+    ],
+    "evidence": [
+      "Switching frequency",
+      "1.8"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "1.8"
+    ]
+  },
+  {
+    "id": "tps62840-06",
+    "question": "At what junction temperature does thermal shutdown trigger?",
+    "answer": "160 °C",
+    "pages": [
+      8,
+      14
+    ],
+    "evidence": [
+      "Thermal shutdown temperature",
+      "160"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "160"
+    ]
+  },
+  {
+    "id": "tps62840-07",
+    "question": "How long is the soft-start time?",
+    "answer": "120 µs typical, with no load",
+    "pages": [
+      8
+    ],
+    "evidence": [
+      "Soft-start time",
+      "120"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "120"
+    ]
+  },
+  {
+    "id": "tps62840-08",
+    "question": "What is the undervoltage lockout threshold when VIN is rising?",
+    "answer": "1.72 V typical, 1.8 V maximum",
+    "pages": [
+      7
+    ],
+    "evidence": [
+      "Undervoltage lockout threshold",
+      "1.72"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "1.72|1.8"
+    ]
+  },
+  {
+    "id": "tps62840-09",
+    "question": "Which pin sets the output voltage, and how?",
+    "answer": "VSET, with a resistor to GND",
+    "pages": [
+      5,
+      13
+    ],
+    "evidence": [
+      "VSET",
+      "Connecting a resistor to GND sets the output voltage"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "vset",
+      "resistor"
+    ]
+  },
+  {
+    "id": "tps62840-10",
+    "question": "What output voltage does the TPS62849 give?",
+    "answer": "3.4 V, fixed",
+    "pages": [
+      3,
+      13
+    ],
+    "evidence": [
+      "TPS62849DLC",
+      "3.4-V fixed output voltage"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "3.4"
+    ]
+  },
+  {
+    "id": "tps62840-11",
+    "question": "Which pin is the power-good output?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "Many similar converters have one.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "power.?good"
+  },
+  {
+    "id": "tps62840-12",
+    "question": "Is this part AEC-Q100 qualified for automotive use?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "AEC|automotive"
+  },
+  {
+    "id": "tps62840-13",
+    "question": "What is its I²C address?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "The part has no I²C interface.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "I2C|I²C"
+  }
+]

@@ -1,0 +1,25 @@
+[
+  {
+    "id": "tps62840-unseen-1",
+    "question": "Which inductor value should I use?",
+    "pages": [
+      1,
+      16,
+      17
+    ]
+  },
+  {
+    "id": "tps62840-unseen-2",
+    "question": "How much current leaks into the SW pin?",
+    "pages": [
+      8
+    ]
+  },
+  {
+    "id": "tps62840-unseen-3",
+    "question": "What ESD rating does it have for the human body model?",
+    "pages": [
+      6
+    ]
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "stm32f411-search-1",
+    "question": "What is the frequency of the internal low-speed oscillator?",
+    "pages": [
+      88,
+      26
+    ]
+  },
+  {
+    "id": "stm32f411-search-2",
+    "question": "How many samples per second can the ADC take?",
+    "pages": [
+      1,
+      64,
+      65,
+      114,
+      115
+    ]
+  },
+  {
+    "id": "stm32f411-search-3",
+    "question": "What is the value of the internal reference voltage?",
+    "pages": [
+      121
+    ]
+  },
+  {
+    "id": "stm32f411-search-4",
+    "question": "How long does the flash keep its data at 85 °C?",
+    "pages": [
+      94
+    ]
+  },
+  {
+    "id": "stm32f411-search-5",
+    "question": "How long is the unique ID?",
+    "pages": [
+      1
+    ]
+  },
+  {
+    "id": "stm32f411-search-6",
+    "question": "How strong is the pull-up on the reset pin?",
+    "pages": [
+      104
+    ]
+  },
+  {
+    "id": "stm32f411-search-7",
+    "question": "How long does it take to wake up from Stop mode?",
+    "pages": [
+      82,
+      83
+    ]
+  }
+]

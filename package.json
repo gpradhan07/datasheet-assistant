@@ -1,0 +1,44 @@
+{
+  "name": "datasheet-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "postinstall": "node scripts/browser-files.mjs",
+    "predev": "node scripts/browser-files.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/browser-files.mjs",
+    "build": "next build",
+    "start": "next start",
+    "try-online": "npm run build && ONLINE=1 next start -p 3001",
+    "prepare-data": "bash scripts/prepare-data.sh",
+    "load": "tsx scripts/load.ts",
+    "embed": "tsx scripts/embed.ts",
+    "eval": "tsx scripts/eval.ts",
+    "ask": "tsx scripts/ask.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-pgvector": "^0.2.0",
+    "@google/genai": "^3.12.0",
+    "next": "^16.5.3",
+    "pdfjs-dist": "^6.5.438",
+    "postgres": "^4.4.0",
+    "pyodide": "^314.0.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

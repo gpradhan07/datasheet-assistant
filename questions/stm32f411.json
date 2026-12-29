@@ -1,0 +1,208 @@
+[
+  {
+    "id": "stm32f411-01",
+    "question": "What is the maximum CPU clock frequency?",
+    "answer": "100 MHz",
+    "pages": [
+      63,
+      1,
+      12,
+      20
+    ],
+    "evidence": [
+      "Internal AHB clock frequency",
+      "100"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "100"
+    ]
+  },
+  {
+    "id": "stm32f411-02",
+    "question": "What is the absolute maximum supply voltage, VDD to VSS?",
+    "answer": "4.0 V",
+    "pages": [
+      61
+    ],
+    "evidence": [
+      "External main supply voltage",
+      "4.0"
+    ],
+    "type": "table",
+    "note": "Not 3.6 V, the operating limit.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "4"
+    ]
+  },
+  {
+    "id": "stm32f411-03",
+    "question": "What is the lowest supply voltage it can run from?",
+    "answer": "1.7 V",
+    "pages": [
+      63,
+      1,
+      12
+    ],
+    "evidence": [
+      "Standard operating voltage",
+      "1.7"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "1.7"
+    ]
+  },
+  {
+    "id": "stm32f411-04",
+    "question": "What is the maximum junction temperature?",
+    "answer": "130 °C",
+    "pages": [
+      62
+    ],
+    "evidence": [
+      "Maximum junction temperature",
+      "130"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "130"
+    ]
+  },
+  {
+    "id": "stm32f411-05",
+    "question": "How much flash memory does it have?",
+    "answer": "Up to 512 Kbytes",
+    "pages": [
+      1,
+      12,
+      18
+    ],
+    "evidence": [
+      "Up to 512 Kbytes of flash memory"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "512"
+    ]
+  },
+  {
+    "id": "stm32f411-06",
+    "question": "How much SRAM does it have?",
+    "answer": "128 Kbytes",
+    "pages": [
+      1,
+      12,
+      18,
+      19
+    ],
+    "evidence": [
+      "128 Kbytes of SRAM"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "128"
+    ]
+  },
+  {
+    "id": "stm32f411-07",
+    "question": "How much current can one I/O pin sink at most?",
+    "answer": "25 mA",
+    "pages": [
+      62
+    ],
+    "evidence": [
+      "Output current sunk by any I/O and control pin",
+      "25"
+    ],
+    "type": "table",
+    "note": "120 mA is the total for all pins.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "25"
+    ]
+  },
+  {
+    "id": "stm32f411-08",
+    "question": "How many erase cycles can the flash memory take?",
+    "answer": "10 kcycles minimum",
+    "pages": [
+      94
+    ],
+    "evidence": [
+      "Endurance",
+      "10"
+    ],
+    "type": "table",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "10|10000"
+    ]
+  },
+  {
+    "id": "stm32f411-09",
+    "question": "How fast can SPI2 communicate?",
+    "answer": "Up to 25 Mbit/s",
+    "pages": [
+      31
+    ],
+    "evidence": [
+      "can communicate at up to 25 Mbit/s"
+    ],
+    "type": "text",
+    "note": "50 Mbit/s is for SPI1, SPI4 and SPI5.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "25"
+    ]
+  },
+  {
+    "id": "stm32f411-10",
+    "question": "How much current does it use in Standby mode at 25 °C and 1.7 V without the RTC?",
+    "answer": "1.8 µA",
+    "pages": [1, 76],
+    "evidence": [
+      "Standby: 1.8 µA at 25 °C / 1.7 V without"
+    ],
+    "type": "text",
+    "note": "",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "must": [
+      "1.8"
+    ]
+  },
+  {
+    "id": "stm32f411-11",
+    "question": "How many DAC channels does it have?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "It has an ADC but no DAC.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "digital.to.analog|DAC (channel|output|converter)"
+  },
+  {
+    "id": "stm32f411-12",
+    "question": "What speed does its Ethernet interface support?",
+    "answer": null,
+    "pages": [],
+    "evidence": [],
+    "type": "not_found",
+    "note": "Other STM32F4 parts have Ethernet.",
+    "checked_by": "Claude, against the page images, 2026-12-29",
+    "absent": "ethernet"
+  }
+]

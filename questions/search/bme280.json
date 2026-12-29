@@ -1,0 +1,56 @@
+[
+  {
+    "id": "bme280-search-1",
+    "question": "How long after power-up until I can talk to the sensor?",
+    "pages": [
+      8
+    ]
+  },
+  {
+    "id": "bme280-search-2",
+    "question": "What is the fastest SPI clock it supports?",
+    "pages": [
+      37,
+      2
+    ]
+  },
+  {
+    "id": "bme280-search-3",
+    "question": "What temperature range can it work in?",
+    "pages": [
+      10,
+      2
+    ]
+  },
+  {
+    "id": "bme280-search-4",
+    "question": "How much electrostatic discharge can the pins survive?",
+    "pages": [
+      13
+    ]
+  },
+  {
+    "id": "bme280-search-5",
+    "question": "How big is the package?",
+    "pages": [
+      42,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "bme280-search-6",
+    "question": "Does it use clock stretching?",
+    "pages": [
+      32
+    ]
+  },
+  {
+    "id": "bme280-search-7",
+    "question": "How accurate is the humidity reading?",
+    "pages": [
+      9,
+      2
+    ]
+  }
+]

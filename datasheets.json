@@ -1,0 +1,42 @@
+[
+  {
+    "id": "bme280",
+    "part": "BME280",
+    "maker": "Bosch Sensortec",
+    "title": "BME280 Digital humidity, pressure and temperature sensor",
+    "revision": "BST-BME280-DS001-24, revision 1.24, February 2024",
+    "package": "LGA-8",
+    "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+    "sha256": "a2ccdb449fec94380742fe8eec851a11d9bd4142252d332b34682b4deecd7d89"
+  },
+  {
+    "id": "tps62840",
+    "part": "TPS62840",
+    "maker": "Texas Instruments",
+    "title": "TPS62840 1.8-V to 6.5-V, 750-mA step-down converter with 60-nA quiescent current",
+    "revision": "SLVSEC6D, March 2020",
+    "package": "SON-8",
+    "url": "https://www.ti.com/lit/ds/symlink/tps62840.pdf",
+    "sha256": "b715ae80beb8f08b5c4a417537c5f52e01ad0a52f3791c240146b72fec5f3214"
+  },
+  {
+    "id": "stm32f411",
+    "part": "STM32F411",
+    "maker": "STMicroelectronics",
+    "title": "STM32F411xC/xE Arm Cortex-M4 microcontroller",
+    "revision": "DS10314 Rev 8",
+    "package": "LQFP-64",
+    "url": "https://www.st.com/resource/en/datasheet/stm32f411ce.pdf",
+    "sha256": "d1a6c24c17fad99dc1cce858e91475d7c53ab1bc029e1c119bb3e60f0e92a64c"
+  },
+  {
+    "id": "rp2350",
+    "part": "RP2350",
+    "maker": "Raspberry Pi",
+    "title": "RP2350 dual-core Arm and RISC-V microcontroller",
+    "revision": "Release 9, 19 November 2026",
+    "package": "QFN-60",
+    "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+    "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537"
+  }
+]
