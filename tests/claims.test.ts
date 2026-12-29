@@ -1,7 +1,7 @@
 /** A number can be printed in the table and still be the wrong one. */
 
 import { expect, test } from "vitest";
-import { contradiction, sameQuestion } from "@/lib/claims";
+import { contradiction, mismatch, sameQuestion } from "@/lib/claims";
 import type { Passage } from "@/lib/types";
 
 const table = (text: string): Passage[] => [{ id: "t", page: 8, kind: "table", title: "Electrical specification", text, table: null }];
@@ -35,4 +35,29 @@ test("text without a table is not judged", () => {
 test("the same question in other letters is the same question", () => {
   expect(sameQuestion("What is the  Supply voltage?")).toBe(sameQuestion("what is the supply voltage"));
   expect(sameQuestion("What is the minimum supply voltage?")).not.toBe(sameQuestion("What is the maximum supply voltage?"));
+});
+
+test("the condition of a value is not taken for a result", () => {
+  const led = table("Parameter: Forward Voltage IF = 10mA; Symbol: VF; Typ: 1.9; Max: 2.3; Unit: V\nParameter: Reverse Current (VR = 5V); Symbol: IR; Typ: -; Max: 10; Unit: µA");
+  expect(contradiction("What is the typical forward voltage at 10 mA?", "1.9 V typical", ["The typical forward voltage is 1.9 V when the forward current (IF) is 10 mA."], led)).toBeUndefined();
+  expect(contradiction("What is the forward voltage?", "1.9 V typical", ["It is 1.9 V at 10 mA."], led)).toBeUndefined();
+  expect(contradiction("What is the maximum reverse current?", "10 mA", [], led)).toBe("The table gives 10 in µA, not in mA.");
+});
+
+test("a unit such as 1/fADC is not taken for a number", () => {
+  const adc = table("Parameter: Calibration time; Min: 83; Unit: 1/fADC\nParameter: Sampling switch resistance; Max: 1; Unit: kΩ");
+  expect(contradiction("How long does the ADC calibration take?", "83 1/fADC", ["The calibration time is 83 1/fADC, typical."], adc) ?? "").not.toContain("gives 1 ");
+});
+
+test("a short answer that does not fit the explanation is noticed", () => {
+  const thermal = ["It is 66 °C/W for junction-ambient, 35 °C/W for junction-board and 17 °C/W for junction-case."];
+  expect(mismatch("What is the thermal resistance of the LQFP48 package?", "33 °C/W to 35 °C/W", thermal)).toBe("33");
+  expect(mismatch("What is the thermal resistance of the LQFP48 package?", "66 °C/W junction-ambient", thermal)).toBeUndefined();
+});
+
+test("the same value written in another way fits", () => {
+  expect(mismatch("", "10 kcycles minimum", ["It lasts at least 10,000 cycles."])).toBeUndefined();
+  expect(mismatch("", "0.5 mA", ["It takes 500 µA."])).toBeUndefined();
+  expect(mismatch("What is the current at 3 V?", "25 nA at 3 V", ["It takes 25 nA."])).toBeUndefined();
+  expect(mismatch("", "Yes, it has 2 modes", ["It has two low-power modes."])).toBeUndefined();
 });

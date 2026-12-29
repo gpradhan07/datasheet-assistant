@@ -12,7 +12,9 @@ from extract import CAPTION, HEADING
 
 TARGET = 1300  # characters in one passage
 OVERLAP = 2  # lines repeated from the passage before
-CONTENTS = re.compile(r"\.{5,}|(\. ){5,}")  # table-of-contents lines
+DOTS = re.compile(r"\s*(?:\.{5,}|(?:\. ?){5,})\s*")
+# Dots to a page number. A list of ratings has the same dots, but to a value: 'Output current ..... 25 mA'.
+CONTENTS = re.compile(r"(?:\.{5,}|(?:\. ){5,})[\s.]*(?:\d{1,4}|\d+-\d+|[ivx]+)?\s*$")
 
 
 def row_text(columns: list[str], row: list[str]) -> str:
@@ -114,6 +116,7 @@ def passages(id_: str, pages: list[dict]) -> list[dict]:
         lines = page["text"].split("\n")
         if sum(bool(CONTENTS.search(l)) for l in lines) > 5:
             continue  # contents pages match every search but answer nothing
+        lines = [DOTS.sub(" … ", l) for l in lines]
         text, section_after = text_chunks(lines, section)
         tables = [c for t in page["tables"] for c in table_chunks(t, section_after)]
         for n, chunk in enumerate(text + tables, 1):

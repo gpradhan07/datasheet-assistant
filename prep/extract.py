@@ -6,6 +6,7 @@ Tables are drawn in two ways, and each needs its own method:
   coloured area is one cell, so cells are rebuilt from the colouring.
 """
 
+import io
 import json
 import pickle
 import re
@@ -14,8 +15,10 @@ import unicodedata
 import zlib
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import pdfplumber
+from pdfplumber.utils.exceptions import PdfminerException
 
 from common import EXTRACTED, PDFS, datasheet
 
@@ -27,21 +30,38 @@ SYMBOLS = {
     # Lookalikes that would stop a search from matching: ohm, micro, delta.
     "\u2126": "\u03a9", "\u03bc": "\u00b5", "\u2206": "\u0394",
 }
+# The Symbol font has no Latin letters. Older PDFs only give the key of a sign, so "100 µA" would read "100 mA".
+GREEK = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", "ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖαβχδεφγηιϕκλµνοπθρστυϖωξψζ"))
+SIGNS = {0x2D: "−", 0xA3: "≤", 0xA5: "∞", 0xAC: "←", 0xAE: "→", 0xB0: "°", 0xB1: "±", 0xB3: "≥", 0xB4: "×", 0xB7: "•", 0xB8: "÷", 0xB9: "≠", 0xBB: "≈", 0xBC: "…", 0xD6: "√"}
+SYMBOL_FONT = re.compile(r"^(?:[A-Z]{6}\+)?Symbol(?:MT|Std|PS|Neu)?(?:[,-].*)?$")
 SUPERSCRIPT = str.maketrans("0123456789+-−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻")
 NUMBER = re.compile(r"^[±+\-−–~<>≤≥]?\s*\d[\d\s.,]*$")
 CAPTION = re.compile(r"^Table\s+\d+\s*[:.]?\s*\S")
 HEADING = re.compile(r"^(\d{1,2}|[A-Z])(\.\d{1,3}){0,5}\.?\s+(?![A-Z]\s|[kKMG]?(?:Hz|[ABVW])\b)[A-Z][^.]{2,90}$|\(continued\)$")
+KIND_OF_TABLE = re.compile(r"\b(?:ratings?|characteristics|operating conditions|specifications?)\b", re.I)
 VALUE_COLUMN = re.compile(r"^(min|typ|nom|max|value|unit)s?\b|^(minimum|typical|nominal|maximum)\b", re.I)
 
 
 # ---------- characters and lines ----------
+
+def from_symbol_font(text: str) -> str:
+    """What a character of the Symbol font looks like on the page."""
+    cid = re.fullmatch(r"\(cid:(\d+)\)", text)
+    if not cid and len(text) != 1:
+        return text
+    code = int(cid[1]) if cid else ord(text) - 0xF000 if 0xF000 <= ord(text) <= 0xF0FF else ord(text)
+    if text == "‡":
+        return "≥"  # the same key in the standard set of letters
+    return GREEK.get(chr(code)) or SIGNS.get(code) or (chr(code) if 0x20 <= code < 0x7F else text)
+
 
 def clean_chars(chars: list[dict]) -> list[dict]:
     """Fix symbol fonts and doubled maths letters, and tie subscripts and
     superscripts to the line of the letter they belong to."""
     out = []
     for c in chars:
-        text = "□" if c["text"].startswith("(cid:") else SYMBOLS.get(c["text"], c["text"])  # a letter the PDF does not name
+        text = from_symbol_font(c["text"]) if SYMBOL_FONT.match(c["fontname"]) else c["text"]
+        text = "□" if text.startswith("(cid:") else SYMBOLS.get(text, text)  # a letter the PDF does not name
         # Some maths fonts report each letter twice, as one two-letter character.
         if len(text) == 2 and text[0] == text[1] and ord(text[0]) > 0xFFFF:
             text = unicodedata.normalize("NFKC", text[0])
@@ -386,6 +406,9 @@ def to_grid(table: dict, chars: list[dict]) -> dict:
                 if (cell["rows"] or [0])[0] < header_rows and not columns[k]:
                     columns[k] = " ".join(turned([c for c in chars if inside(c, cell["box"])]))
     rows = [row for line in grid[header_rows:] if any(line) for row in split_row(line)]
+    if len(set(columns)) == 1 and columns[0] and rows and sum(bool(VALUE_COLUMN.search(v)) for v in rows[0]) >= 2:
+        # One sentence over the whole table, such as 'TA = -40 to 125°C unless noted'. The names are in the row below.
+        columns, rows = rows[0], [columns, *rows[1:]]
     # Drop columns that exist only because of stray lines.
     keep = [k for k in range(len(lefts)) if columns[k] or any(r[k] for r in rows)]
     return {"columns": [columns[k] for k in keep], "rows": [[r[k] for k in keep] for r in rows], "lefts": [lefts[k] for k in keep]}
@@ -447,12 +470,32 @@ def without_doubles(page) -> list[dict]:
     return page.chars
 
 
+def open_pdf(path):
+    """Some old PDFs were changed after they were made, so their list of contents points to wrong places. Other
+    programs then search the file for its parts. pdfplumber gives no pages, so the list is written anew for it."""
+    try:
+        pdf = pdfplumber.open(path)
+        if pdf.pages:
+            return pdf
+        pdf.close()
+    except PdfminerException:
+        pass
+    data = Path(path).read_bytes()
+    parts = {int(m[1]): (m.start(1), int(m[2])) for m in re.finditer(rb"(?<![^\s])(\d{1,7}) (\d{1,5}) obj\b", data)}
+    roots = re.findall(rb"/Root\s+(\d+\s+\d+\s+R)", data)
+    if not parts or not roots or b"/Encrypt" in data:
+        return pdfplumber.open(path)
+    table = b"".join(b"%d 1\n%010d %05d n \n" % (n, at, version) for n, (at, version) in sorted(parts.items()))
+    end = b"\nxref\n" + table + b"trailer\n<< /Size %d /Root %s >>\nstartxref\n%d\n%%%%EOF\n" % (max(parts) + 1, roots[-1], len(data) + 1)
+    return pdfplumber.open(io.BytesIO(data + end))
+
+
 def look_at(job: tuple) -> tuple[Counter, bytes]:
     """Everything that is needed from some pages, so the slow part is done once: lines near the top and
     bottom of the pages in the sample, to find headers and footers, and the packed content."""
     path, first, last, sample = job
-    with pdfplumber.open(path, pages=range(first, last + 1)) as pdf:
-        return look_over(pdf.pages, sample)
+    with open_pdf(path) as pdf:
+        return look_over(pdf.pages[first - 1 : last], sample)
 
 
 def look_over(pages: list, sample: set) -> tuple[Counter, bytes]:
@@ -488,6 +531,8 @@ def read_pages(job: tuple[bytes, set]) -> list[dict]:
             if not real and names_and_values(grid):
                 real, caption = True, caption or line_above(chars, t["box"])
                 grid.update(columns=["", ""], rows=[grid["columns"], *grid["rows"]])
+            if real and not caption and KIND_OF_TABLE.search(above := line_above(chars, t["box"])) and len(above) < 100:
+                caption = above  # 'Maximum Ratings (@ TA = 25°C)' says what the values are
             if real:
                 tables.append({"caption": caption, "continued": False, "kind": t["kind"],
                                "box": [round(v, 1) for v in t["box"]], **grid})
@@ -529,7 +574,7 @@ def repeated_in(counts: Counter) -> set:
 
 
 def extract(path, progress=lambda done, total: None) -> list[dict]:
-    with pdfplumber.open(path) as pdf:
+    with open_pdf(path) as pdf:
         total = len(pdf.pages)
     batch = max(4, total // (WORKERS * 8))  # small jobs keep every core busy to the end
     spans = [(first, min(first + batch - 1, total)) for first in range(1, total + 1, batch)]

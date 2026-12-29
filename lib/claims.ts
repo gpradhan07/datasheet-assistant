@@ -54,6 +54,8 @@ function claimsIn(text: string, asked?: Kind): Claim[] {
   for (const found of plain.matchAll(new RegExp(`(${NUMBER})\\s?(${UNIT})?`, "g"))) {
     const before = plain.slice(0, found.index), after = plain.slice(found.index + found[0].length);
     const number = numbers(found[1])[0];
+    // 'at 10 mA' and 'IF = 10 mA' say when a value holds, and '1/f' is part of a unit.
+    if (/(?:\bat|\bwhen|\bif|\bwith|=|≤|≥|<|>)\s*(?:an?\s|the\s)?$/i.test(before) || /^\/[a-zµ]/i.test(after)) continue;
     const range = /(\d\S*( ?[^\s\d]{1,3})?\s(to|and|through)|\d\s?-|between|from)\s*$/i.test(before) || /^\s?(to|and|through|-)\s?[-+±]?\d/i.test(after);
     let kind: Kind | undefined;
     const next = new RegExp(`^[^\\w,;.]{0,3}(?:[a-zµΩ/%°]{1,8}[^\\w,;.]{1,2})?(${KIND})`, "i").exec(after)?.[1];
@@ -81,6 +83,8 @@ export function contradiction(question: string, short: string, others: string[],
   const context = terms([question, short, ...others].join(" "));
   // Sentences outside the tables can say it too, and then it is not wrong.
   const sentences = cited.flatMap((p) => plainUnits(p.text).split("\n")).filter((l) => !/: .*; /.test(l));
+  // A number from the question, or from a condition such as 'VF at IF = 10 mA', is not a result.
+  const conditions = new Set([question, ...rows.map((r) => r.label)].flatMap(numbers));
   const claims = [...claimsIn(short, numbers(short).length === 1 ? asked : undefined), ...others.flatMap((o) => claimsIn(o))];
 
   for (const { number, unit, kind, said } of claims) {
@@ -90,7 +94,7 @@ export function contradiction(question: string, short: string, others: string[],
     const score = (r: Row) => new Set(context.filter((t) => r.about.has(t))).size;
     const most = Math.max(...having.map(score));
     const best = having.filter((r) => score(r) === most);
-    if (best.some((r) => numbers(r.label).includes(number))) continue; // it is a condition, not a value
+    if (conditions.has(number) && (numbers(question).includes(number) || !kind || best.some((r) => numbers(r.label).includes(number)))) continue;
 
     if (kind) {
       const own = best.flatMap((r) => r.cells.filter((c) => c.numbers.includes(number)));
@@ -109,6 +113,17 @@ export function contradiction(question: string, short: string, others: string[],
     }
   }
   return undefined;
+}
+
+/** 10 k and 10,000 are the same value, and so are 0.5 mA and 500 µA. So only the digits are compared. */
+const digits = (text: string) => numbers(text).map((n) => (n.startsWith("0x") ? n : n.replace(".", "").replace(/^0+|0+$/g, "")));
+
+/** A number that the short answer gives and the explanation does not, or undefined. One of the two is wrong then. */
+export function mismatch(question: string, short: string, others: string[]): string | undefined {
+  const explained = new Set(others.flatMap(digits));
+  if (!explained.size) return undefined;
+  const known = new Set([...explained, ...digits(question)]);
+  return numbers(short).find((_, i) => !known.has(digits(short)[i]));
 }
 
 export const sameQuestion = (question: string) => normalize(question).replace(/\s+/g, " ").replace(/[?.! ]+$/, "").trim();

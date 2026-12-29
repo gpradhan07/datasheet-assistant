@@ -17,7 +17,7 @@ if sys.platform == "emscripten":
 
 from check import judge
 import pdfplumber
-from extract import join_continued, look_over, read_pages, repeated_in, sample_of
+from extract import join_continued, look_over, open_pdf, read_pages, repeated_in, sample_of
 from split import passages
 
 
@@ -30,7 +30,7 @@ opened: dict[str, list] = {}  # the pages of the PDF. Opening a long one again e
 
 
 def look(path: str, first: int, last: int, total: int) -> str:
-    pages = opened.get(path) or opened.setdefault(path, pdfplumber.open(path).pages)
+    pages = opened.get(path) or opened.setdefault(path, open_pdf(path).pages)
     edges, seen[first] = look_over(pages[first - 1 : last], set(sample_of(total)))
     return json.dumps(list(edges.items()))
 

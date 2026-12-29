@@ -305,3 +305,18 @@ test("when no model does better, the wrong answer comes with a warning and is no
   replies["first-model"] = says(true, "The maximum supply voltage is 3.6 V.", [1]);
   expect((await run(question, { useCache: true })).unsure).toBeUndefined();
 });
+
+test("a short answer that does not fit its explanation is left out, unless the next model does better", async () => {
+  const reply = (short: string) => ({ body: { found: true, short, answer: "The maximum supply voltage is 3.6 V.", values: [], sources: [1] } });
+  replies["first-model"] = replies["second-model"] = reply("8 V maximum");
+  const result = await run("What is the maximum supply voltage?");
+  expect(result).toMatchObject({ status: "answered", answer: "The maximum supply voltage is 3.6 V.", unsure: true, notice: expect.stringContaining("left out") });
+  expect(result.short).toBeUndefined();
+  replies["second-model"] = reply("3.6 V maximum");
+  expect(await run("What is the maximum supply voltage?")).toMatchObject({ short: "3.6 V maximum", model: "second-model", notice: undefined });
+});
+
+test("the number in a part name is not checked as a value", async () => {
+  replies["first-model"] = says(true, "The supply voltage of the PAM8301 is 3.6 V maximum.", [1]);
+  expect((await run("maximum supply voltage?")).notice).toBeUndefined();
+});
