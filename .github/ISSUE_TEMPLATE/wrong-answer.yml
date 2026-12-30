@@ -1,0 +1,60 @@
+name: Wrong answer
+description: The app gave a wrong value or page, or missed something that is in the datasheet
+title: "Wrong answer: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Public datasheets only. Anyone can read this report, so please don't attach company or confidential files.
+  - type: input
+    id: part
+    attributes:
+      label: Part number
+      placeholder: BME280
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to the datasheet
+      description: The maker's PDF, if there is a link. Add the revision if you know it.
+      placeholder: https://
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Exactly as you typed it. If it was a follow-up, add the question before it.
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What the app answered
+      description: The answer, its page, and any notice under it. A screenshot is fine too.
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: The right answer, and its page
+      description: The value as the datasheet prints it, and the page number in the PDF.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you use it?
+      options:
+        - The website online
+        - My own computer
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Before you send it
+      options:
+        - label: This datasheet is public, and nothing here is confidential.
+          required: true

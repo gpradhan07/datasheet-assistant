@@ -110,8 +110,12 @@ No database setup is needed: without `DATABASE_URL`, it uses a Postgres that run
 - Online, the first PDF needs a download of about 22 MB, for the reader.
 - One datasheet at a time, and English questions only.
 
-## Credits
+## Contributing
 
-`parts.json` is made from the [KiCad symbol libraries](https://gitlab.com/kicad/libraries/kicad-symbols), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and is shared under the same licence. `cd prep && uv run parts.py` rebuilds it.
+Found a wrong answer? [Report it with this form](https://github.com/gpradhan07/datasheet-assistant/issues/new?template=wrong-answer.yml). To change the code, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence and credits
+
+The code is under the [MIT licence](LICENSE), except `parts.json`. That file is made from the [KiCad symbol libraries](https://gitlab.com/kicad/libraries/kicad-symbols), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and is shared under the same licence. `cd prep && uv run parts.py` rebuilds it.
 
 Always check the page before you build. Not affiliated with the chip makers.

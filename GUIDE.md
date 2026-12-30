@@ -82,7 +82,7 @@ Also try:
 | Command | What it does |
 |---|---|
 | `npm test` | 166 checks on search, answers, page checking, limits, finding parts and safe downloads. Uses a stand-in for Gemini, so it needs no key |
-| `cd prep && uv run pytest` | 37 checks that the PDF data is right |
+| `cd prep && uv run pytest` | 55 checks that the PDF data is right |
 | `npm run eval -- --search` | Is the right page in the top 5? Works without a key too |
 | `npm run eval` | With a key: marks the written answers to all 53 questions. If the free limit stops it, run it again the next day |
 | `npm run ask -- bme280 "your question"` | Ask from the terminal |

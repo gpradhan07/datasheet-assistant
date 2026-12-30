@@ -122,12 +122,12 @@ async function findPdf(job: Job, name: string, link: string): Promise<{ data: Bu
 }
 
 async function run(job: Job, request: Request_, part: Part | undefined, link: string): Promise<void> {
+  const own = listed().some((d) => d.id === job.id) && !existsSync(file("data", "added", `${job.id}.json`));
+  if (own) return fail(job, `${job.part} is a built-in datasheet, but it is not loaded yet. Stop the website, run "npm run prepare-data", then start it again.`);
   const found = "file" in request ? { data: request.file, url: "" } : await findPdf(job, "name" in request ? request.name.trim() : "", link);
   if (!found) return;
   if (!job.maker && found.url) job.maker = makerOf(found.url);
 
-  const own = listed().some((d) => d.id === job.id) && !existsSync(file("data", "added", `${job.id}.json`));
-  if (own) throw new Error(`${job.id} is a built-in datasheet. Run: npm run prepare-data`);
   mkdirSync(file("data", "pdfs"), { recursive: true });
   writeFileSync(pdfFile(job.id), found.data);
 
