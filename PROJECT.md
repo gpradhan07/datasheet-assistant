@@ -3,7 +3,7 @@
 Ask a question about a long chip datasheet and get the answer with its page number. If the answer is not there, it says so instead of guessing.
 
 **Type:** LLM with RAG
-**Status:** The website works on this Mac, with written answers measured on 53 questions. Drop any datasheet and ask. Still to do: put it online. See [GUIDE.md](GUIDE.md)
+**Status:** Online since 31 December 2026 at https://datasheet-assistant-ten.vercel.app. See [RELEASE.md](RELEASE.md)
 
 ## Why this project
 

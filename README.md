@@ -2,6 +2,8 @@
 
 Drop a chip datasheet. The app checks it, opens it next to a chat, and answers questions about it. Each answer is marked in the PDF, on the row or line it comes from. If the answer isn't in the document, it says so instead of guessing.
 
+**[Try it online](https://datasheet-assistant-ten.vercel.app)** · [Release notes with pictures](RELEASE.md)
+
 ![The BME280 datasheet on the left with one line highlighted on page 32. On the right, the question about its I2C address and the answer 0x76.](docs/desktop.png)
 
 ## Why
