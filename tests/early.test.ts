@@ -52,6 +52,22 @@ test("an early answer with a doubt is not used", async () => {
   expect(sent).toHaveLength(2);
 });
 
+test("when an early answer was refused, the other pages are read", async () => {
+  replies = [{ status: "passages", answer: "", sources: [], notice: "It did not pass the check", unsure: true, refused: true }, FOUND];
+  const result = await ask(setup());
+  expect(result.status).toBe("answered");
+  expect(result.early).toBeUndefined();
+  expect(sent).toHaveLength(2);
+});
+
+test("where the datasheet itself is unclear, all pages say the same, so the answer is kept", async () => {
+  replies = [{ ...FOUND, notice: "Two readings", unclear: true }];
+  const asked = setup({ first: async () => null });
+  await ask(asked);
+  expect(await ask(asked)).toMatchObject({ status: "answered", unclear: true });
+  expect(sent).toHaveLength(1);
+});
+
 test("the same question again does not ask Gemini again", async () => {
   replies = [FOUND];
   const asked = setup({ first: async () => null });

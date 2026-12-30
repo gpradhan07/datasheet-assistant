@@ -1,5 +1,6 @@
 /** The public site: a visitor's PDF stays in the browser, and only the passages for one question are sent. */
 
+import { PASSAGES } from "@/lib/find";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { POST } from "@/app/api/link/route";
 import { askMine } from "@/lib/ask-mine";
@@ -43,7 +44,7 @@ test("only the question and the matching passages leave the browser, and nothing
   const index = indexOf(passages);
   const result = await askMine("X1", index, false, "maximum supply voltage?", [], new AbortController().signal);
   expect(result.sources).toEqual([rank(index, "maximum supply voltage?", 8)[1]]);
-  expect(JSON.parse(String(sent.mock.calls[0][1].body)).passages).toHaveLength(8);
+  expect(JSON.parse(String(sent.mock.calls[0][1].body)).passages).toHaveLength(PASSAGES);
   sent.mockClear();
   const locked = await askMine("X1", index, true, "and the current?", [{ question: "maximum supply voltage?", answer: "" }], new AbortController().signal);
   expect(locked).toMatchObject({ status: "passages", notice: expect.stringContaining("private"), follows: ["maximum supply voltage?"] });

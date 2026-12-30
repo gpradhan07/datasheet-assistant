@@ -26,6 +26,13 @@ beforeAll(async () => {
     for await (const part of req) raw += part;
     const body = JSON.parse(raw);
     calls.push({ path: req.url!, body });
+    if (req.url!.includes("/chat/completions")) { // the backup
+      const reply = replies[body.model] ?? {};
+      if (reply.slow) return;
+      res.writeHead(reply.status ?? 200, { "Content-Type": "application/json", ...(reply.status === 429 && { "retry-after": "60000" }) });
+      return res.end(JSON.stringify(reply.status ? { error: { message: reply.message ?? "refused" } }
+        : { choices: [{ message: { content: JSON.stringify(reply.body) } }], usage: { prompt_tokens: 900, completion_tokens: 80, completion_tokens_details: { reasoning_tokens: 30 } } }));
+    }
     const embedding = req.url!.includes("mbedContent");
     const name = embedding ? "embedding" : body.model;
     const reply = replies[name] ?? {};
@@ -91,20 +98,118 @@ test("an answer without a real source is refused", async () => {
   expect((await run("supply voltage?")).status).toBe("not_found");
 });
 
-test("a number that is not in the cited text is pointed out", async () => {
+test("an answer with a number that is not in the cited text is not shown", async () => {
+  replies["first-model"] = replies["second-model"] = says(true, "The maximum supply voltage is 4.2 V.", [1]);
+  const result = await run("What is the maximum supply voltage?");
+  expect(result).toMatchObject({ status: "passages", answer: "", refused: true, notice: expect.stringContaining("4.2 is not printed") });
+  expect(result.sources.length).toBeGreaterThan(0);
+  expect(result.short ?? result.values).toBeUndefined();
+  replies["second-model"] = says(true, "The maximum supply voltage is 3.6 V.", [1]);
+  expect(await run("What is the maximum supply voltage?")).toMatchObject({ status: "answered", model: "second-model", notice: undefined });
+});
+
+test("with no other model left, a refused answer gets one more try and is told why", async () => {
+  replies["first-model"] = { ...says(true, "The maximum supply voltage is 4.2 V.", [1]), then: says(true, "The maximum supply voltage is 3.6 V.", [1]) };
+  replies["second-model"] = { status: 429 };
+  const result = await run("What is the maximum supply voltage?");
+  expect(result).toMatchObject({ status: "answered", answer: "The maximum supply voltage is 3.6 V.", model: "first-model", notice: undefined });
+  expect(calls.at(-1)!.body.input).toContain("4.2 is not printed in the cited text.");
+  // Only once. A second wrong answer is not shown.
+  forgetBusy();
+  calls = [];
   replies["first-model"] = says(true, "The maximum supply voltage is 4.2 V.", [1]);
-  expect((await run("What is the maximum supply voltage?")).notice).toContain("4.2");
+  expect(await run("What is the maximum supply voltage?")).toMatchObject({ status: "passages", refused: true });
+  expect(calls.filter((c) => c.body.model === "first-model")).toHaveLength(2);
+});
+
+test("a model that is used up for the day is asked after one that was only busy", async () => {
+  replies["first-model"] = { status: 429, message: "Please retry in 17h11m47s" };
+  replies["second-model"] = { status: 503, then: says(true, "The maximum supply voltage is 3.6 V.", [1]) };
+  expect((await run("What is the maximum supply voltage?")).model).toBe("second-model");
+  calls = [];
+  const { timing } = await run("What is the maximum supply voltage?");
+  expect(timing!.calls.map((c) => c.model)).toEqual(["second-model"]);
+});
+
+test("the backup is asked only when Gemini cannot answer, and is checked in the same way", async () => {
+  process.env.GROQ_API_KEY = "groq-key";
+  process.env.GROQ_BASE_URL = process.env.GEMINI_BASE_URL;
+  try {
+    const { chatModels, hasBackup } = await import("@/lib/gemini");
+    expect(chatModels().at(-1)).toBe("groq/openai/gpt-oss-120b");
+    expect(hasBackup()).toBe(true);
+    const models = ["first-model", "groq/open-model"];
+    replies["first-model"] = says(true, "The maximum supply voltage is 3.6 V.", [1]);
+    replies["open-model"] = says(true, "The maximum supply voltage is 3.6 V.", [1]);
+    expect((await run("What is the maximum supply voltage?", { models })).model).toBe("first-model");
+    expect(calls.some((c) => c.path.includes("/chat/completions"))).toBe(false);
+
+    replies["first-model"] = { status: 429 };
+    const result = await run("What is the maximum supply voltage?", { models });
+    expect(result).toMatchObject({ status: "answered", model: "groq/open-model" });
+    expect(result.timing!.calls.at(-1)).toMatchObject({ input: 900, output: 80, thought: 30 });
+    const sent = calls.at(-1)!.body;
+    expect(sent).toMatchObject({ model: "open-model", response_format: { type: "json_schema", json_schema: { strict: true, schema: { additionalProperties: false } } } });
+    expect(sent.response_format.json_schema.schema.properties.values.items.additionalProperties).toBe(false);
+
+    forgetBusy();
+    replies["open-model"] = says(true, "The maximum supply voltage is 4.2 V.", [1]);
+    expect(await run("What is the maximum supply voltage?", { models })).toMatchObject({ status: "passages", refused: true });
+    forgetBusy();
+    replies["open-model"] = { status: 429 };
+    expect(await run("What is the maximum supply voltage?", { models })).toMatchObject({ status: "passages", notice: expect.stringContaining("daily limit") });
+
+    forgetBusy();
+    calls = [];
+    await setPrivate(db, sheet.id, true);
+    replies["open-model"] = says(true, "3.6 V", [1]);
+    expect((await run("What is the maximum supply voltage?", { models })).status).toBe("passages");
+    expect(calls).toEqual([]); // a private PDF goes to nobody
+  } finally {
+    await setPrivate(db, sheet.id, false);
+    delete process.env.GROQ_API_KEY;
+    delete process.env.GROQ_BASE_URL;
+  }
+});
+
+test("a long question goes to the backup with fewer passages, and is then never 'not found'", async () => {
+  const { askWith } = await import("@/lib/answer");
+  const { GROQ_ROOM } = await import("@/lib/groq");
+  process.env.GROQ_BASE_URL = process.env.GEMINI_BASE_URL;
+  const passages = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, page: i + 1, kind: "text" as const, title: "", text: `Passage ${i}. ${"The supply is 3.6 V. ".repeat(120)}`, table: null }));
+  replies["open-model"] = says(true, "The supply is 3.6 V.", [1]);
+  expect(await askWith("X", "What is the supply?", passages, { models: ["groq/open-model"] })).toMatchObject({ status: "answered" });
+  const [system, user] = calls.at(-1)!.body.messages.map((m: { content: string }) => m.content);
+  expect(system.length + user.length).toBeLessThanOrEqual(GROQ_ROOM);
+  expect(user).toContain('number="1"');
+  expect(user).not.toContain('number="12"');
+  replies["open-model"] = says(false, "", []);
+  expect(await askWith("X", "What is the supply?", passages, { models: ["groq/open-model"] })).toMatchObject({ status: "passages", notice: expect.stringContaining("could not read all") });
+  expect(await askWith("X", "What is the supply?", passages.slice(0, 1), { models: ["groq/open-model"] })).toMatchObject({ status: "not_found" });
+  delete process.env.GROQ_BASE_URL;
+});
+
+test("each answer says where the time and the tokens went", async () => {
+  replies["first-model"] = { status: 429 };
+  replies["second-model"] = says(true, "3.6 V", [1]);
+  const { timing } = await run("maximum supply voltage?");
+  expect(timing).toMatchObject({ search: expect.any(Number), prepare: expect.any(Number), model: expect.any(Number), check: expect.any(Number) });
+  expect(timing!.calls.map((c) => [c.model, c.outcome])).toEqual([["first-model", "busy"], ["second-model", "answered"]]);
+  expect(timing!.total).toBeGreaterThanOrEqual(timing!.model!);
+  expect(JSON.stringify(timing)).not.toContain("supply"); // only times and counts
 });
 
 test("a short answer and a list of values are checked and passed on", async () => {
-  const values = [{ label: "Normal use", value: "3.6 V" }, { label: "Absolute maximum", value: "9.9 V" }];
-  const reply = (list: object[]) => ({ body: { found: true, short: "3.6 V maximum.", answer: "The supply can be 3.6 V.", values: list, sources: [1] } });
+  const values = [{ label: "Normal use", value: "3.6 V" }, { label: "Standby time", value: "10 ms" }];
+  const reply = (list: object[]) => ({ body: { found: true, short: "3.6 V maximum.", answer: "The supply can be 3.6 V.", values: list, sources: [1, 2] } });
   replies["first-model"] = reply(values);
-  expect(await run("What is the maximum supply voltage?")).toMatchObject({ short: "3.6 V maximum", values, notice: expect.stringContaining("9.9") });
+  expect(await run("What is the maximum supply voltage?")).toMatchObject({ short: "3.6 V maximum", values, notice: undefined });
+  replies["first-model"] = replies["second-model"] = reply([values[0], { label: "Absolute maximum", value: "9.9 V" }]);
+  expect(await run("What is the maximum supply voltage?")).toMatchObject({ status: "passages", notice: expect.stringContaining("9.9") });
   replies["first-model"] = reply(values.slice(0, 1)); // one value is already in the short answer
   expect((await run("What is the maximum supply voltage?")).values).toBeUndefined();
-  replies["first-model"] = { body: { found: true, short: "1.7 V to 3.6 V", answer: "It runs from 1.7 V to 3.6 V.", values: [{ label: "Minimum", value: "1.7 V" }, { label: "Maximum", value: "3.6 V" }], sources: [1] } };
-  expect((await run("What is the supply voltage range?")).values).toBeUndefined();
+  replies["first-model"] = { body: { found: true, short: "1.71 V to 3.6 V", answer: "It runs from 1.71 V to 3.6 V.", values: [{ label: "Minimum", value: "1.71 V" }, { label: "Maximum", value: "3.6 V" }], sources: [1] } };
+  expect((await run("What is the supply voltage range from 1.71 V?")).values).toBeUndefined();
 });
 
 test("the part number in an answer is not taken for an unchecked value", async () => {
@@ -298,10 +403,10 @@ test("after an answer that contradicts the table, the next model is asked", asyn
   expect(result.unsure).toBeUndefined();
 });
 
-test("when no model does better, the wrong answer comes with a warning and is not saved", async () => {
+test("when no model does better, the wrong answer is not shown and not saved", async () => {
   replies["first-model"] = replies["second-model"] = says(true, "The minimum supply voltage is 3.6 V.", [1]);
   const question = "How much supply voltage can this one take?";
-  expect(await run(question, { useCache: true })).toMatchObject({ status: "answered", unsure: true, notice: expect.stringContaining("as the maximum, not the minimum") });
+  expect(await run(question, { useCache: true })).toMatchObject({ status: "passages", answer: "", unsure: true, notice: expect.stringContaining("as the maximum, not the minimum") });
   replies["first-model"] = says(true, "The maximum supply voltage is 3.6 V.", [1]);
   expect((await run(question, { useCache: true })).unsure).toBeUndefined();
 });

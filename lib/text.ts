@@ -17,7 +17,7 @@ const SAME_WORD: Record<string, string> = {
 export function normalize(text: string): string {
   return text
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPERSCRIPTS.indexOf(c)))
-    .replace(/[−–—]/g, "-")
+    .replace(/[−–—‐‑]/g, "-")
     .replace(/μ/g, "µ")
     .toLowerCase();
 }
@@ -45,10 +45,57 @@ export function terms(text: string): string[] {
   return out;
 }
 
-/** The numbers in a text, written one way: 0x60, 3.6, 20000. */
+const GROUPS = /(?<![\d.,]|\d )\d{1,3}(?:(?:,\d{3})+|(?:[ \u00a0\u2009\u202f]\d{3})+)(?![\d]|,\d)/g;
+
+/** 20,000 and 1 048 576 without the signs between the thousands. Two table cells next to each other, such as '600 160 ns',
+ * look much the same and stay two numbers: a space only counts when a later group could not stand alone. */
+export const joinThousands = (text: string) => text.replace(GROUPS, (found) => {
+  const [first, ...rest] = found.split(/[^\d]/);
+  const bits = rest.every((r) => /^[01]{3}$/.test(r) && r !== "000");
+  const sure = found.includes(",") || /[\u00a0\u2009\u202f]/.test(found) || (first !== "0" && !bits && rest.some((r) => r.startsWith("0")));
+  return sure ? [first, ...rest].join("") : found;
+});
+
+const POWER = /(\d)([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g;
+
+/** The numbers in a text, written one way: 0x60, 3.6, 20000. A power of ten is one number: 10^5, not 105. */
 export function numbers(text: string): string[] {
-  const plain = normalize(text).replace(/(\d)[ ,](?=\d{3}\b)/g, "$1");
-  return [...plain.matchAll(/0x[0-9a-f]+|\d+(?:\.\d+)?/g)].map(([n]) => (n.includes(".") ? n.replace(/\.?0+$/, "") : n));
+  const powers = text.replace(POWER, (_, digit: string, power: string) => `${digit}^${power.replace("⁻", "-").replace("⁺", "")}`);
+  const plain = joinThousands(normalize(powers)).replace(/\^\s?\(?([-+]?\d+)\)?/g, "^$1").replace(/(?<![a-z\d])(\d+(?:\.\d+)?)e([-+]?\d{1,2})(?![\da-z.])/g, "$1 10^$2");
+  return [...plain.matchAll(/0x[0-9a-f]+|(\d+(?:\.\d+)?)(?:\^([-+]?\d+))?/g)].map(([n, base, power]) => {
+    if (!base) return n;
+    const short = base.includes(".") ? base.replace(/\.?0+$/, "") : base;
+    return power ? `${short}^${Number(power)}` : short;
+  });
+}
+
+const WORDS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen".split(" ");
+
+/** Every number that a printed text can be said to give, also when its spaces can be read in two ways. */
+export function printed(text: string): Set<string> {
+  const all = [text, text.replace(/(\d)[ \u00a0\u2009\u202f](?=\d{3}(?!\d))/g, "$1"), text.replace(/(\d),(?=\d{3}(?!\d))/g, "$1 ")].flatMap(numbers);
+  for (const n of [...all]) {
+    const [base, power] = n.split("^");
+    if (!power) continue;
+    all.push(base); // '5.0²' can point to a note
+    if (base === "10" && Number(power) > 0 && Number(power) <= 12) all.push(String(10 ** Number(power)));
+  }
+  for (const [, times, power] of normalize(text.replace(POWER, "$1^$2")).matchAll(/(\d+(?:\.\d+)?)\s?[x×*·]\s?10\^(\d{1,2})/g)) all.push(String(Math.round(Number(times) * 10 ** Number(power))));
+  for (const [word] of normalize(text).matchAll(/[a-z]+/g)) if (WORDS.includes(word)) all.push(String(WORDS.indexOf(word)));
+  return new Set(all);
+}
+
+/** A number whose minus sign was lost or made up, as it stands in the answer, or undefined. */
+export function wrongSign(said: string, source: string): string | undefined {
+  const [answer, text] = [said, source].map((t) => joinThousands(normalize(t)));
+  const same = (n: string) => numbers(n)[0];
+  const minus = new Set([...text.matchAll(/(?:-|±|\+\/-|minus)\s?(\d+(?:\.\d+)?)/g)].map(([, n]) => same(n)));
+  const plus = new Set([...text.matchAll(/(?<![\d.])(?<!(?:^|[^\w.)])-\s?)(\d+(?:\.\d+)?)/g)].map(([, n]) => same(n)));
+  for (const [found, n] of answer.matchAll(/(?<![\w.)])-(\d+(?:\.\d+)?)/g)) if (!minus.has(same(n)) && plus.has(same(n))) return found;
+  if (/below|under zero|minus/.test(answer)) return undefined;
+  // In other units a value without its sign is common: a P-channel transistor is a '50 V' part.
+  for (const [found, n] of answer.matchAll(/(?<![-±\d.]\s?)(?<!\d)(\d+(?:\.\d+)?)\s?°\s?c\b/g)) if (minus.has(same(n)) && !plus.has(same(n))) return found.replace(/c$/, "C");
+  return undefined;
 }
 
 /** People ask in everyday words, datasheets answer in their own. Extra words to look for, by what the question says. */

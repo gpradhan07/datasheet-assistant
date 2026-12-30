@@ -11,18 +11,24 @@ const perVisitor = () => limit("QUESTIONS_PER_VISITOR", 20);
 const perNetwork = () => limit("QUESTIONS_PER_NETWORK", 200);
 const perDay = () => limit("QUESTIONS_PER_DAY", 400);
 
-/** Adds one for each of them, and says which has reached its limit first. */
+/** Adds one for each of them, or for none when one has reached its limit, and says which. It is one request, because the
+ * database can be far away, and the visitor waits for it. */
 async function countUp(db: Database, limits: [who: string, most: number][]): Promise<number> {
   const day = new Date().toISOString().slice(0, 10);
   // Neither is stored as it is. The hash changes every day.
   const hidden = (who: string) => createHash("sha256").update(`${day}|${process.env.DATABASE_URL ?? ""}|${who}`).digest("hex").slice(0, 24);
-  for (const [at, [who, most]] of limits.entries()) {
-    const [row] = await db.query<{ count: number }>(
-      `insert into usage (day, visitor, count) values ($1, $2, 1)
-       on conflict (day, visitor) do update set count = usage.count + 1 returning count`, [day, who.includes(" ") ? hidden(who) : who]);
-    if (Number(row.count) > most) return at;
-  }
-  return -1;
+  const names = limits.map(([who]) => (who.includes(" ") ? hidden(who) : who));
+  const most = limits.map(([, n]) => (Number.isFinite(n) ? n : 2_000_000_000));
+  const counted = await db.query<{ visitor: string }>(
+    `with asked as (select * from unnest($2::text[], $3::int[]) as t(visitor, most)),
+          over as (select 1 from asked a join usage u on u.day = $1 and u.visitor = a.visitor where u.count >= a.most
+                   union all select 1 from asked where most < 1)
+     insert into usage (day, visitor, count) select $1, visitor, 1 from asked where not exists (select 1 from over)
+     on conflict (day, visitor) do update set count = usage.count + 1 returning visitor`, [day, names, most]);
+  if (counted.length) return -1;
+  const rows = await db.query<{ visitor: string; count: number }>(`select visitor, count from usage where day = $1 and visitor = any($2::text[])`, [day, names]);
+  const at = names.findIndex((name, i) => (Number(rows.find((r) => r.visitor === name)?.count) || 0) >= most[i]);
+  return Math.max(0, at);
 }
 
 /** Counts one question. Returns a message when a limit is reached, otherwise null. */

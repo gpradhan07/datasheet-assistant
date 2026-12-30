@@ -2,7 +2,7 @@ import { Home } from "@/components/home";
 import { activeJobs, canAdd, continueEmbedding } from "@/lib/add";
 import { database } from "@/lib/db";
 import { online } from "@/lib/online";
-import { hasKey } from "@/lib/gemini";
+import { hasBackup, hasKey } from "@/lib/gemini";
 import type { Datasheet } from "@/lib/types";
 import { partCounts } from "@/lib/parts";
 
@@ -27,5 +27,5 @@ export default async function HomePage() {
       </main>
     );
   }
-  return <Home datasheets={datasheets} jobs={activeJobs()} writesAnswers={hasKey()} canAdd={canAdd()} visiting={online()} counts={canAdd() ? partCounts() : []} />;
+  return <Home datasheets={datasheets} jobs={activeJobs()} writesAnswers={hasKey()} backup={hasBackup()} canAdd={canAdd()} visiting={online()} counts={canAdd() ? partCounts() : []} />;
 }

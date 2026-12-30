@@ -28,7 +28,7 @@ const wordsOf = ({ question, result }: Entry) => [...(result?.follows ?? []), qu
 export type Own = { url: string; ask: (question: string, before: Earlier[], signal: AbortSignal, tell: (step: Step) => void) => Promise<AskResult>; mark: (on: boolean) => Promise<void>; remove: () => Promise<void> };
 
 /** The PDF on the left, questions on the right. An answer moves the PDF to the place it came from. */
-export function Workspace({ sheet, questions, pdf, writesAnswers, canDelete, canMark, isPrivate, seesRatings, own, reading = null }: { sheet: Datasheet; questions: string[]; pdf: string | null; own?: Own; reading?: Progress | null; writesAnswers: boolean; canDelete: boolean; canMark: boolean; isPrivate: boolean; seesRatings: boolean }) {
+export function Workspace({ sheet, questions, pdf, writesAnswers, backup, canDelete, canMark, isPrivate, seesRatings, own, reading = null }: { sheet: Datasheet; questions: string[]; pdf: string | null; own?: Own; reading?: Progress | null; writesAnswers: boolean; backup: boolean; canDelete: boolean; canMark: boolean; isPrivate: boolean; seesRatings: boolean }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [ready, setReady] = useState(false); // the saved chat has been read
   const [cleared, setCleared] = useState<Entry[]>([]); // the chat before "New chat", for Undo
@@ -197,9 +197,9 @@ export function Workspace({ sheet, questions, pdf, writesAnswers, canDelete, can
           </ul>
         )}
         <p className="care">{locked
-          ? "This PDF is private. Nothing from it goes to Google, so you see the matching pages instead of a written answer."
+          ? "This PDF is private. Nothing from it goes to an AI service, so you see the matching pages instead of a written answer."
           : writesAnswers
-          ? "Check the page before you build. Questions go to Google Gemini’s free tier, so don’t enter anything confidential."
+          ? `Check the page before you build. Questions go to Google Gemini’s free tier${backup ? ", or to Groq when Gemini is busy" : ""}, so don’t enter anything confidential.`
           : "Check the page before you build. No Gemini key is set, so nothing is sent to an AI service."}</p>
       </section>
     </div>

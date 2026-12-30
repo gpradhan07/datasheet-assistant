@@ -20,7 +20,7 @@ test("pin names match however they are written", () => {
 });
 
 test("numbers are read the same way in every notation", () => {
-  expect(numbers("20 000 hPa, 0x60, 3.60 V, 5×10³, −30")).toEqual(["20000", "0x60", "3.6", "5", "103", "30"]);
+  expect(numbers("20 000 hPa, 0x60, 3.60 V, 5×10³, −30")).toEqual(["20000", "0x60", "3.6", "5", "10^3", "30"]);
 });
 
 test("everyday words also look for datasheet words, with less weight", () => {

@@ -8,7 +8,7 @@ import re
 import sys
 
 from common import CHUNKS, EXTRACTED
-from extract import CAPTION, HEADING
+from extract import CAPTION, HEADING, marks_in
 
 TARGET = 1300  # characters in one passage
 OVERLAP = 2  # lines repeated from the passage before
@@ -22,7 +22,7 @@ def row_text(columns: list[str], row: list[str]) -> str:
     the same value come from one wide cell, so they are written once."""
     if len(row) == 2 and all(row) and not any(columns):
         return f"{row[0]}: {row[1]}"
-    parts: list[list[str]] = []
+    parts: list[tuple[list[str], str]] = []
     before = ""
     for name, value in zip(columns, row):
         neighbour, before = before, value
@@ -30,15 +30,31 @@ def row_text(columns: list[str], row: list[str]) -> str:
             continue
         if parts and neighbour == value:
             if name and name not in parts[-1][0]:
-                parts[-1][0] = f"{parts[-1][0].split(' to ')[0]} to {name}" if parts[-1][0] else name
+                parts[-1][0].append(name)
             continue
-        parts.append([name, value])
-    return "; ".join(f"{n}: {v}" if n and n != v else v for n, v in parts)
+        parts.append(([name] if name else [], value))
+    return "; ".join(f"{n}: {v}" if n and n != v else v for n, v in ((span_name(names), v) for names, v in parts))
+
+
+def span_name(names: list[str]) -> str:
+    """'Min to Max', and 'Input / VI to tr' for two columns under one heading."""
+    if len(names) < 2:
+        return "".join(names)
+    first, last = names[0], names[-1]
+    above, slash, _ = first.rpartition(" / ")
+    return f"{first} to {last[len(above) + 3:] if slash and last.startswith(above + ' / ') else last}"
+
+
+def notes_for(table: dict, title: str, rows: list[list[str]]) -> list[str]:
+    """The notes that these rows point to. A value without its note can be read wrong."""
+    notes = table.get("notes") or {}
+    used = marks_in("\n".join([title, table.get("conditions", ""), *table["columns"], *(v for r in rows for v in r)])) if notes else set()
+    return [f"Note below the table: {text}" for mark, text in notes.items() if mark in used]
 
 
 def table_chunks(table: dict, section: str) -> list[dict]:
     title = table["caption"] or section
-    names = table["columns"]
+    names, general = table["columns"], table.get("conditions", "")
     if len(names) == 2 and (len(names[1]) > 60 or ". " in names[1]):
         # A sentence is not a heading. The list has none, and this was its first row.
         first = [] if table["continued"] else [names]
@@ -48,7 +64,8 @@ def table_chunks(table: dict, section: str) -> list[dict]:
     def flush():
         nonlocal rows, size
         if rows:
-            out.append({"kind": "table", "title": title, "section": section, "text": "\n".join(t for t, _ in rows),
+            lines = [*([f"For the whole table: {general}"] if general else []), *(t for t, _ in rows), *notes_for(table, title, [r for _, r in rows if r])]
+            out.append({"kind": "table", "title": title, "section": section, "text": "\n".join(lines),
                         "table": {"columns": table["columns"], "rows": [r for _, r in rows if r]}})
         rows, size = [], 0
 
@@ -75,7 +92,7 @@ def is_item(lines: list[str], i: int) -> bool:
     return bool(number) and any(0 <= j < len(lines) and re.match(rf"{int(number[1]) + step}\.\s", lines[j]) for j, step in ((i - 1, -1), (i + 1, 1)))
 
 
-def text_chunks(lines: list[str], section: str) -> tuple[list[dict], str]:
+def text_chunks(lines: list[str], section: str, notes: tuple[str, ...] = ()) -> tuple[list[dict], str]:
     out: list[dict] = []
     current: list[str] = []
     start_section = section
@@ -90,7 +107,8 @@ def text_chunks(lines: list[str], section: str) -> tuple[list[dict], str]:
         current = current[-keep:] if keep else []
 
     for i, line in enumerate(lines):
-        heading = bool(HEADING.match(line)) and len(line) < 100 and not line.endswith(",") and not is_item(lines, i)
+        heading = bool(HEADING.match(line)) and len(line) < 100 and not line.endswith(",") and not is_item(lines, i) \
+            and not any(note.startswith(line) for note in notes)
         if heading and sum(map(len, current)) > 350:
             flush(0)
         if heading:
@@ -117,7 +135,7 @@ def passages(id_: str, pages: list[dict]) -> list[dict]:
         if sum(bool(CONTENTS.search(l)) for l in lines) > 5:
             continue  # contents pages match every search but answer nothing
         lines = [DOTS.sub(" … ", l) for l in lines]
-        text, section_after = text_chunks(lines, section)
+        text, section_after = text_chunks(lines, section, tuple(n for t in page["tables"] for n in t.get("notes", {}).values()))
         tables = [c for t in page["tables"] for c in table_chunks(t, section_after)]
         for n, chunk in enumerate(text + tables, 1):
             chunks.append({"id": f"{id_}-p{page['page']}-{n}", "page": page["page"], **chunk})

@@ -2,6 +2,7 @@ import { ask } from "@/lib/answer";
 import { database } from "@/lib/db";
 import { readEarlier } from "@/lib/follow";
 import { countQuestion } from "@/lib/limits";
+import { timeLine } from "@/lib/timing";
 import { visitorOf } from "@/lib/visitor";
 
 export const maxDuration = 90;
@@ -19,7 +20,9 @@ export async function POST(request: Request) {
       `select id, part from datasheets where id = $1`, [typeof body?.datasheet === "string" ? body.datasheet : ""]);
     if (!sheet) return fail(404, "That datasheet is not available.");
     const { visitor, network, headers } = visitorOf(request);
-    return Response.json(await ask(db, sheet, question, { before: readEarlier(body?.before), beforeModel: () => countQuestion(db, visitor, network) }), { headers });
+    const result = await ask(db, sheet, question, { before: readEarlier(body?.before), beforeModel: () => countQuestion(db, visitor, network) });
+    console.info(timeLine(result));
+    return Response.json(result, { headers });
   } catch (error) {
     console.error("Question failed:", error);
     return fail(500, "The answer service had a problem. Try again in a minute.");

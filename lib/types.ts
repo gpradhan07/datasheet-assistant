@@ -36,12 +36,42 @@ export type AskResult = {
   /** Why there is no written answer, or what the reader should double-check. */
   notice?: string;
   model?: string;
-  /** The answer contradicts its own source, such as a minimum given as the maximum. The notice says how. */
+  /** The answer did not pass a check: it contradicts its own source, or gives a number that is not printed there. The
+   * notice says how. Such an answer is not shown. The reader gets the passages instead. */
   unsure?: true;
+  /** The reason is an error, so the answer must not be shown. */
+  refused?: true;
+  /** The datasheet itself can be read in two ways. The notice gives both. */
+  unclear?: true;
+  /** Where the time went. */
+  timing?: Timing;
   /** For a PDF that was still being read: how many pages were read when it was answered. */
   early?: { page: number; pages: number };
   /** The earlier questions a short one leans on, oldest first. */
   follows?: string[];
+};
+
+/** One request to a model. Tokens are missing when it did not finish. */
+export type Call = { model: string; start: number; ms?: number; outcome: "answered" | "not_found" | "refused" | "busy" | "failed" | "unfinished"; input?: number; output?: number; thought?: number };
+
+/** Milliseconds for each step of an answer, without any text from it. */
+export type Timing = {
+  /** Checking the daily limits. */
+  limits?: number;
+  /** Finding the passages, in the browser or on the server. */
+  search?: number;
+  /** Putting the passages into words for the model. */
+  prepare?: number;
+  /** From the first request to a model until an answer was chosen, with all further tries. */
+  model?: number;
+  /** Checking the replies. */
+  check?: number;
+  total: number;
+  /** For a PDF in the browser: until the reply was back. */
+  request?: number;
+  /** For a PDF that is still being read: the wait for its pages. */
+  reading?: number;
+  calls: Call[];
 };
 
 /** A chip that can be added by name. */

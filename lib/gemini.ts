@@ -1,28 +1,26 @@
-/** Everything that talks to Gemini. To use another provider, replace this file. */
+/** Everything that talks to Gemini. The backup is in groq.ts. */
 
 import { GoogleGenAI } from "@google/genai";
 import { DIMENSIONS } from "./db";
+import { askGroq, backupModels, isGroq } from "./groq";
+import { LimitError } from "./limit-error";
+
+export { LimitError };
 
 export const EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-2";
 
-/** Models to try in order. The next one is used when a model's free limit runs out. */
+/** Models to try in order. The next one is used when a model's free limit runs out. The backup comes last. */
 export function chatModels(): string[] {
   const list = process.env.GEMINI_CHAT_MODEL || "gemini-3.6-flash,gemini-3.1-flash-lite,gemini-3.5-flash-lite";
-  return list.split(",").map((m) => m.trim()).filter(Boolean);
+  return [...list.split(",").map((m) => m.trim()).filter(Boolean), ...backupModels()];
 }
 
 export const hasKey = () => Boolean(process.env.GEMINI_API_KEY);
+/** Whether questions can go to Groq as well. The site has to say so. */
+export const hasBackup = () => hasKey() && backupModels().length > 0;
 
 /** How long to wait for one model before trying the next, in milliseconds. */
 const PATIENCE = Number(process.env.GEMINI_TIMEOUT_MS || 15_000);
-
-/** The free limit is used up, or the service is busy or too slow. */
-export class LimitError extends Error {
-  /** True when trying again soon can help, false when the limit is used up. */
-  constructor(message: string, readonly busy = false, /** Milliseconds until it works again, when Google says so. */ readonly wait = 0) {
-    super(message);
-  }
-}
 
 let client: GoogleGenAI | undefined;
 function gemini(): GoogleGenAI {
@@ -74,7 +72,10 @@ export const embedPassages = (items: { title: string; text: string }[]) =>
 
 export const embedQuestion = async (question: string) => (await embed([`task: question answering | query: ${question}`]))[0];
 
-export async function askJson(model: string, system: string, input: string, schema: object): Promise<unknown> {
+export type Tokens = { input?: number; output?: number; thought?: number };
+
+export async function askJson(model: string, system: string, input: string, schema: object, used: (tokens: Tokens) => void = () => {}): Promise<unknown> {
+  if (isGroq(model)) return askGroq(model, system, input, schema, PATIENCE, used);
   try {
     const reply = await gemini().interactions.create({
       model,
@@ -84,6 +85,7 @@ export async function askJson(model: string, system: string, input: string, sche
       generation_config: { thinking_level: "low" },
       store: false,
     }, { retries: { strategy: "none" }, timeout_ms: PATIENCE }); // when a limit is hit, move on to the next model at once
+    used({ input: reply.usage?.total_input_tokens, output: reply.usage?.total_output_tokens, thought: reply.usage?.total_thought_tokens });
     return JSON.parse(reply.output_text ?? "");
   } catch (error) {
     return asLimit(error);

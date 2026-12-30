@@ -11,11 +11,11 @@ import { Circuit } from "./circuit";
 import { Finder } from "./finder";
 import { LinkBox } from "./link-box";
 
-type Props = { datasheets: Datasheet[]; jobs: Job[]; writesAnswers: boolean; canAdd: boolean; visiting: boolean; counts: { label: string; count: number }[] };
+type Props = { datasheets: Datasheet[]; jobs: Job[]; writesAnswers: boolean; backup: boolean; canAdd: boolean; visiting: boolean; counts: { label: string; count: number }[] };
 const isPdf = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
 
 /** Drop a PDF. It is checked, read, and then opened on its own page. */
-export function Home({ datasheets, jobs: running, writesAnswers, canAdd, visiting, counts }: Props) {
+export function Home({ datasheets, jobs: running, writesAnswers, backup, canAdd, visiting, counts }: Props) {
   const checked = useRef<Checked>(null); // online, the PDF stays in this browser
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>(running);
@@ -184,7 +184,7 @@ export function Home({ datasheets, jobs: running, writesAnswers, canAdd, visitin
       </main>
       <footer>
         <p>{visiting ? "A PDF you drop is read in your browser and never uploaded. " : "Use public datasheets only. "}{writesAnswers
-          ? "Your questions and the matching parts of the PDF go to Google Gemini’s free tier, and Google may use them to improve its products."
+          ? `Your questions and the matching parts of the PDF go to Google Gemini’s free tier, and Google may use them to improve its products.${backup ? " When Gemini is busy, they go to Groq instead." : ""}`
           : "No Gemini key is set, so nothing is sent to any AI service."} This site is not affiliated with the chip makers.</p>
       </footer>
     </div>

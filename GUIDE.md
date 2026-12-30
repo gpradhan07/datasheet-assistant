@@ -28,7 +28,7 @@ Four datasheets are already there: BME280, TPS62840, STM32F411 and RP2350. Type 
 
 **My PDFs** at the top right of the start page lists every PDF in the app. You can open them, delete the ones you added, and mark them as private.
 
-**Private files.** Each question normally sends the matching parts of the PDF to Google. For a company or confidential file, turn on **Private**, at the top of page 2 or in **My PDFs**, before you ask anything. Then nothing from that PDF goes to Google. You see the matching pages instead of a written answer. The switch cannot take back what was sent before you turned it on. The app remembers it, even if you delete the PDF and drop the same file again.
+**Private files.** Each question normally sends the matching parts of the PDF to Google. For a company or confidential file, turn on **Private**, at the top of page 2 or in **My PDFs**, before you ask anything. Then nothing from that PDF goes to Google or Groq. You see the matching pages instead of a written answer. The switch cannot take back what was sent before you turned it on. The app remembers it, even if you delete the PDF and drop the same file again.
 
 **Delete** at the top of page 2 also removes a PDF you added.
 
@@ -41,6 +41,8 @@ Four datasheets are already there: BME280, TPS62840, STM32F411 and RP2350. Type 
 
 3. Open `.env.local` and put your key after `GEMINI_API_KEY=`. Save it. Never share this file. Git already ignores it.
 4. Stop the website (Ctrl+C) and run `npm run dev` again. Written answers work now.
+
+**A backup for busy days (optional).** Make a free key at https://console.groq.com/keys and put it after `GROQ_API_KEY=` in `.env.local`. When Gemini is busy, too slow or used up, the site then asks Groq, a different company with its own free limit. Its answers go through the same checks. The free plan gives 200,000 tokens a day, which is about 37 questions, and one question a minute. Long questions are sent with fewer passages. The site says that questions can go to Groq.
 
 The website then also prepares search by meaning, by itself, for datasheets that come from a public link, except very large ones. This sends every page to Google, so it never happens by itself for a PDF you drop. Such a PDF is searched by keyword. When the daily limit is used up, it continues the next day if the website is running. Until a datasheet is ready, it is searched by keyword only.
 
@@ -79,7 +81,7 @@ Also try:
 
 | Command | What it does |
 |---|---|
-| `npm test` | 125 checks on search, answers, page checking, limits, finding parts and safe downloads. Uses a stand-in for Gemini, so it needs no key |
+| `npm test` | 166 checks on search, answers, page checking, limits, finding parts and safe downloads. Uses a stand-in for Gemini, so it needs no key |
 | `cd prep && uv run pytest` | 37 checks that the PDF data is right |
 | `npm run eval -- --search` | Is the right page in the top 5? Works without a key too |
 | `npm run eval` | With a key: marks the written answers to all 53 questions. If the free limit stops it, run it again the next day |
@@ -96,9 +98,9 @@ Also try:
 
 **Every time someone asks:**
 
-1. Search finds the 8 best passages, by keyword and by meaning.
+1. Search finds the 12 best passages, by keyword and by meaning. When they point to a table, such as "see Table 7-1", that table comes along.
 2. Gemini gets only those passages and the question. It is told to use nothing else, and to say so when the answer is missing.
-3. The code checks the reply. The page must be one that was really sent to Gemini. If a number in the answer is not in the cited text, the site shows a warning.
+3. The code checks the reply. The page must be one that was really sent to Gemini. Every number must be printed in the cited text, with the same digits, sign and unit, and in the right row and column. If not, the next model is asked. An answer that still does not pass is not shown: you see the matching pages instead.
 4. The site shows a short answer, an explanation, and a list when there are several values. On the left, the PDF moves to the page and marks the matching row.
 
 If the free limit runs out, the site shows the best passages instead of an error.
@@ -122,7 +124,7 @@ Open http://localhost:3001. This is the site as visitors will see it.
 1. Create a free database at https://neon.tech and put its connection string in `.env.local` after `DATABASE_URL=`.
 2. Stop the website, then run `npm run load -- --online`. It copies the built-in datasheets to Neon. PDFs you dropped and private PDFs are left out.
 3. Push this folder to GitHub. `.env.local` and the PDFs stay on your Mac.
-4. In https://vercel.com, import the repository and add `GEMINI_API_KEY` and `DATABASE_URL` under Environment Variables. Choose the free Hobby plan. It is for personal projects only, not for a company.
+4. In https://vercel.com, import the repository and add `GEMINI_API_KEY` and `DATABASE_URL` under Environment Variables, and `GROQ_API_KEY` if you use the backup. Choose the free Hobby plan. It is for personal projects only, not for a company.
 5. Open the live link on your phone and repeat the tests in part 4.
 
 **Limits, so that it stays free:**
@@ -142,7 +144,8 @@ So 20 visitors can ask 20 questions each. Google also has its own limits: about 
 - Links must open the PDF itself, not a web page about it. Some makers block downloads by programs. Then the site asks the visitor to save the PDF and drop it.
 - A question can be asked while a long PDF is still being read. The pages that fit it are read first. If the answer is not there, the site reads the rest before it says "Not found".
 - The same question about the same PDF is answered from the browser and uses no written answer. Delete the PDF, and its answers go too.
-- "Check this one" under an answer means: compare the number with the marked line in the PDF, for example because the table gives it as the minimum and not the maximum.
+- "The written answer did not pass the check" means: the number was not in the PDF like that, for example from another row or rounded. The matching pages are shown instead. Look for the value there, or ask again.
+- "The datasheet prints … in the typical column, but the condition beside it says …" means: the datasheet itself can be read in two ways. The site shows both and does not choose.
 - Visitors cannot add a PDF by part number.
 - The Ratings page and the thumbs for dropped PDFs exist only on your Mac.
 
@@ -151,7 +154,7 @@ So 20 visitors can ask 20 questions each. Google also has its own limits: about 
 | Folder | What is inside |
 |---|---|
 | `prep/` | Python: download, read and cut the PDFs |
-| `lib/` | Search, Gemini, answer checking, database, limits |
+| `lib/` | Search, Gemini, the backup at Groq, answer checking, database, limits |
 | `app/`, `components/` | The website |
 | `scripts/` | The commands in part 5 |
 | `parts.json` | The list of parts and their datasheet links |

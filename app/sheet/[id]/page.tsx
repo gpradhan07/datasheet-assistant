@@ -6,7 +6,7 @@ import { Workspace } from "@/components/workspace";
 import { canAdd, continueEmbedding } from "@/lib/add";
 import { database } from "@/lib/db";
 import { EXAMPLES } from "@/lib/examples";
-import { hasKey } from "@/lib/gemini";
+import { hasBackup, hasKey } from "@/lib/gemini";
 import { pdfFile } from "@/lib/load";
 import { isPrivate } from "@/lib/private";
 import { suggestions } from "@/lib/suggest";
@@ -38,6 +38,6 @@ export default async function SheetPage({ params }: Props) {
   const sheet = await sheetFor((await params).id);
   if (!sheet) notFound();
   continueEmbedding();
-  return <Workspace key={sheet.id} sheet={sheet} questions={await questionsFor(sheet.id)} pdf={canAdd() && existsSync(pdfFile(sheet.id)) ? `/api/pdf/${sheet.id}` : null} writesAnswers={hasKey()}
+  return <Workspace key={sheet.id} sheet={sheet} questions={await questionsFor(sheet.id)} pdf={canAdd() && existsSync(pdfFile(sheet.id)) ? `/api/pdf/${sheet.id}` : null} writesAnswers={hasKey()} backup={hasBackup()}
     seesRatings={canAdd()} canMark={canAdd()} isPrivate={await isPrivate(await database(), sheet.id)} canDelete={canAdd() && !builtIn.some((d) => d.id === sheet.id)} />;
 }

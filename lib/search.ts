@@ -3,6 +3,7 @@
  * meaning, for questions worded differently from the datasheet. */
 
 import type { Database } from "./db";
+import { tableOf } from "./find";
 import { questionTerms } from "./text";
 import type { Passage } from "./types";
 
@@ -55,6 +56,15 @@ export function combine(...rankings: number[][]): number[] {
   return [...score].sort((a, b) => b[1] - a[1]).map(([num]) => num);
 }
 
+/** All passages from the tables with these numbers. */
+export async function tablesNamed(db: Database, datasheet: string, wanted: string[]): Promise<Passage[]> {
+  const rows = await db.query<ChunkRow>(
+    `select num, id, page, kind, title, body, cells from chunks where datasheet = $1 and kind = 'table' and title ~* '^tables?\\s' order by num`, [datasheet]);
+  return rows.filter((r) => wanted.includes(tableOf(r.title) ?? "")).map(passageOf);
+}
+
+const passageOf = (r: ChunkRow): Passage => ({ id: r.id, page: r.page, kind: r.kind, title: r.title, text: r.body, table: r.cells ? JSON.parse(r.cells) : null });
+
 export async function search(
   db: Database, datasheet: string, question: string, vector: number[] | null, limit: number,
 ): Promise<Passage[]> {
@@ -67,6 +77,6 @@ export async function search(
   const byNum = new Map(rows.map((r) => [r.num, r]));
   return best.flatMap((num) => {
     const r = byNum.get(num);
-    return r ? [{ id: r.id, page: r.page, kind: r.kind, title: r.title, text: r.body, table: r.cells ? JSON.parse(r.cells) : null }] : [];
+    return r ? [passageOf(r)] : [];
   });
 }

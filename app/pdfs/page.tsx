@@ -27,7 +27,7 @@ export default async function PdfsPage() {
     <main className="ratings pdfs">
       <Link href="/">Back to the start</Link>
       <h1>My PDFs</h1>
-      <p>{visiting && "The PDFs you drop stay in this browser. "}Turn on Private for a company or confidential file. Then nothing from it is sent to Google, and you see the matching pages instead of a written answer.</p>
+      <p>{visiting && "The PDFs you drop stay in this browser. "}Turn on Private for a company or confidential file. Then nothing from it is sent to an AI service, and you see the matching pages instead of a written answer.</p>
       {visiting ? <MyList /> : own.length > 0 ? list(own, true) : <p className="none">No PDFs yet. Drop one on the start page, and it shows up here.</p>}
       {sheets.some(comes) && <section><h2>{visiting ? "Ready to try" : "Came with the app"}</h2>{list(sheets.filter(comes).reverse(), false)}</section>}
     </main>

@@ -37,7 +37,7 @@ SYMBOL_FONT = re.compile(r"^(?:[A-Z]{6}\+)?Symbol(?:MT|Std|PS|Neu)?(?:[,-].*)?$"
 SUPERSCRIPT = str.maketrans("0123456789+-−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻")
 NUMBER = re.compile(r"^[±+\-−–~<>≤≥]?\s*\d[\d\s.,]*$")
 CAPTION = re.compile(r"^Table\s+\d+\s*[:.]?\s*\S")
-HEADING = re.compile(r"^(\d{1,2}|[A-Z])(\.\d{1,3}){0,5}\.?\s+(?![A-Z]\s|[kKMG]?(?:Hz|[ABVW])\b)[A-Z][^.]{2,90}$|\(continued\)$")
+HEADING = re.compile(r"^(\d{1,2}|[A-Z])(\.\d{1,3}){0,5}\.?\s+(?![A-Z]\s|[kKMG]?(?:Hz|[ABVW])\b)[A-Z](?:[^.]|(?<=\d)\.(?=\d)){2,90}$|\(continued\)$")
 KIND_OF_TABLE = re.compile(r"\b(?:ratings?|characteristics|operating conditions|specifications?)\b", re.I)
 VALUE_COLUMN = re.compile(r"^(min|typ|nom|max|value|unit)s?\b|^(minimum|typical|nominal|maximum)\b", re.I)
 
@@ -324,7 +324,7 @@ def place_by_position(cell: dict, lines: list[dict], bounds: list[tuple], names:
     """Some tables draw no lines between Min, Typ and Max. Give each value to the
     column it is printed under, instead of repeating it in all of them."""
     spanned = [k for k, (x0, x1) in enumerate(bounds) if cell["box"][0] - 3 <= x0 and x1 <= cell["box"][2] + 3]
-    if len(spanned) < 2 or not all(VALUE_COLUMN.match(names[k]) for k in spanned):
+    if len(spanned) < 2 or not all(VALUE_COLUMN.match(names[k].split(" / ")[-1]) for k in spanned):
         return None
     placed: dict[int, list[dict]] = {k: [] for k in spanned}
     for line in lines:
@@ -361,6 +361,37 @@ def split_shared_heading(cells: list[dict], chars: list[dict]) -> list[dict]:
     return out
 
 
+def two_heading_rows(cells: list[dict], lefts: list[float], height: int, chars: list[dict]) -> bool:
+    """A heading over several columns, such as 'Full-scale range', with a name for each of them in the row
+    below, such as ±2.048 V. Without those names nobody can tell the columns apart."""
+    def text(cell: dict) -> str:
+        own = [c for c in chars if inside(c, cell["box"])]
+        return join_lines(lines_of(own)) or " ".join(turned(own))
+
+    def spanned(cell: dict) -> list[int]:
+        return [k for k, left in enumerate(lefts) if cell["box"][0] - 3 <= left < cell["box"][2] - 3]
+
+    first = [(spanned(c), text(c), len(c["rows"])) for c in cells if 0 in c["rows"]]
+    second = {k: (text(c), len(spanned(c))) for c in cells if c["rows"][:1] == [1] for k in spanned(c)}
+    if height < 3 or not second or sum(bool(VALUE_COLUMN.match(name)) for _, name, _ in first) >= 2:
+        return False  # with Min, Typ and Max in the first row, the names are complete
+    names = [name for name, _ in second.values() if name]
+    if len(second) == len(lefts) and len(names) > 1 and all(re.fullmatch(r"\([^()]{2,20}\)|(?:min|typ|nom|max|units?)\.?", n, re.I) for n in names):
+        return True  # only words such as TYP or (INPUT), and no value
+    wide = [(ks, name) for ks, name, _ in first if len(ks) > 1 and name and len(ks) < len(lefts)]
+    named = [ks for ks, _ in wide if all(second.get(k, ("", 0))[0] for k in ks) and len({second[k][0] for k in ks}) == len(ks)]
+    if not named or any(len(name) > 60 for name, _ in second.values()):
+        return False
+    if any(rows == 2 and name for _, name, rows in first):
+        return True
+    # Without a cell over both rows: next to it nothing stands below a name, or only its unit. Else it is a row of values.
+    for ks, name, _ in first:
+        below = [second.get(k, ("", 0))[0] for k in ks]
+        if ks not in named and name and any(b and not re.fullmatch(r"[(\[].{1,12}[)\]]", b) for b in below):
+            return False
+    return True
+
+
 def to_grid(table: dict, chars: list[dict]) -> dict:
     """Place cells on a grid. A cell that spans rows or columns repeats its value,
     so that every row can be understood without the rows around it."""
@@ -386,7 +417,9 @@ def to_grid(table: dict, chars: list[dict]) -> dict:
         header_rows = min(3, max((len(c["rows"]) for c in firsts), default=1))
         if header_rows == len(tops) or header_rows > 1 and sum(len(c["rows"]) == header_rows for c in firsts) < 2:
             header_rows = 1
-    columns = [""] * len(lefts)
+        if header_rows == 1 and two_heading_rows(cells, lefts, len(tops), chars):
+            header_rows = 2
+    columns, conditions = [""] * len(lefts), ""
     for part in (True, False):  # headings first: placing values needs the column names
         for cell in cells:
             if ((cell["rows"][:1] or [0])[0] < header_rows) != part:
@@ -398,20 +431,54 @@ def to_grid(table: dict, chars: list[dict]) -> dict:
                     if cell["box"][0] - 3 <= left < cell["box"][2] - 3:
                         grid[r][k] = placed.get(k, []) if placed is not None else lines
         if part:
+            tops_said = list(dict.fromkeys(filter(None, map(join_lines, grid[0]))))
+            over = 0
+            if header_rows == 2 and len(tops_said) < len(lefts) and any(len(name) > 60 for name in tops_said) and sum(map(bool, grid[1])) >= 0.6 * len(lefts):
+                over, conditions = 1, "; ".join(tops_said)  # a sentence such as 'Operating conditions (unless otherwise stated) …' is not a name
             for k in range(len(lefts)):
-                names = dict.fromkeys(join_lines(grid[r][k]) for r in range(header_rows) if grid[r][k])
+                names = dict.fromkeys(join_lines(grid[r][k]) for r in range(over, header_rows) if grid[r][k])
                 columns[k] = " / ".join(names)
             for cell in cells:
                 k = lefts.index(min(lefts, key=lambda x: abs(x - cell["box"][0])))
-                if (cell["rows"] or [0])[0] < header_rows and not columns[k]:
-                    columns[k] = " ".join(turned([c for c in chars if inside(c, cell["box"])]))
+                if (cell["rows"] or [0])[0] >= header_rows:
+                    continue
+                own = [c for c in chars if inside(c, cell["box"])]
+                # Narrow columns have their names printed sideways, such as LQFP64 below 'Pin number'.
+                if name := "" if lines_of(own) else " ".join(turned(own)):
+                    columns[k] = f"{columns[k]} / {name}" if columns[k] else name
     rows = [row for line in grid[header_rows:] if any(line) for row in split_row(line)]
     if len(set(columns)) == 1 and columns[0] and rows and sum(bool(VALUE_COLUMN.search(v)) for v in rows[0]) >= 2:
         # One sentence over the whole table, such as 'TA = -40 to 125°C unless noted'. The names are in the row below.
-        columns, rows = rows[0], [columns, *rows[1:]]
+        columns, conditions, rows = rows[0], columns[0], rows[1:]
     # Drop columns that exist only because of stray lines.
     keep = [k for k in range(len(lefts)) if columns[k] or any(r[k] for r in rows)]
-    return {"columns": [columns[k] for k in keep], "rows": [[r[k] for k in keep] for r in rows], "lefts": [lefts[k] for k in keep]}
+    return {"conditions": conditions, "columns": [columns[k] for k in keep], "rows": [[r[k] for k in keep] for r in rows], "lefts": [lefts[k] for k in keep]}
+
+
+def heading_again(row: list[str], columns: list[str]) -> bool:
+    """A new heading inside a table: it starts and ends with the same names, and other names stand between them, such as
+    'Alarm 2' after 'Alarm 1', or '-40 to 125 °C' after '-40 to 85 °C'. Its values must not get the first names."""
+    same = [bool(cell) and (cell == name or cell in name.split(" / ")) for cell, name in zip(row, columns)]
+    others = [cell for cell, known in zip(row, same) if cell and not known]
+    return len(row) > 2 and same[0] and same[-1] and bool(others) and all(re.search(r"[A-Za-z]{2}|[A-Za-z]\d", cell) for cell in others)
+
+
+def parts_of(grid: dict) -> list[dict]:
+    """The table, cut where a new heading starts."""
+    parts, r = [{**grid, "rows": []}], 0
+    while r < len(grid["rows"]):
+        heads = []
+        while r < len(grid["rows"]) and parts[-1]["rows"] and heading_again(grid["rows"][r], grid["columns"]):
+            heads.append(grid["rows"][r])
+            r += 1
+        if heads and r < len(grid["rows"]):
+            parts.append({**grid, "columns": [" / ".join(dict.fromkeys(filter(None, names))) for names in zip(*heads)], "rows": []})
+        elif heads:
+            parts[-1]["rows"].extend(heads)
+            break
+        parts[-1]["rows"].append(grid["rows"][r])
+        r += 1
+    return parts
 
 
 def caption_above(lines: list[dict], box: tuple) -> str:
@@ -423,6 +490,21 @@ def caption_above(lines: list[dict], box: tuple) -> str:
         if HEADING.match(line["text"]):
             return line["text"]
     return ""
+
+
+def conditions_above(lines: list[dict], box: tuple) -> str:
+    """'TA = 25 °C, VCC = 1.8 V ± 0.15 V (unless otherwise noted)', printed between the title and the table. Without it, five
+    tables for five supply voltages look the same."""
+    found, bottom = [], box[1]
+    for line in sorted((l for l in lines if l["bottom"] <= box[1] + 4), key=lambda l: -l["bottom"]):
+        if bottom - line["bottom"] > (16 if not found else 0.8 * (line["bottom"] - line["top"])) or HEADING.match(line["text"]) or CAPTION.match(line["text"]):
+            break
+        if len(found) == 4:
+            return ""  # a paragraph
+        found.insert(0, line["text"])
+        bottom = line["top"]
+    text = " ".join(found)
+    return text if len(text) < 500 and re.search(r"unless otherwise|\b[A-Z][A-Za-z]{0,7}\s?[=≤≥]\s?[-–+±]?\d", text) else ""
 
 
 def names_and_values(grid: dict) -> bool:
@@ -446,10 +528,90 @@ def is_table(table: dict, grid: dict, caption: str) -> bool:
         return False
     if table["kind"] == "shaded" or CAPTION.match(caption):
         return True
-    if sum(bool(VALUE_COLUMN.match(c)) for c in grid["columns"]) >= 2:
+    if sum(bool(VALUE_COLUMN.match(c.split(" / ")[-1])) for c in grid["columns"]) >= 2:
         return True
     named = sum(map(bool, grid["columns"]))
     return rows >= 3 and width >= 3 and named >= 0.6 * width
+
+
+# ---------- notes below a table ----------
+
+SMALL = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+PLAIN = str.maketrans(SMALL, "0123456789")
+NOTE = re.compile(rf"^(?:(?:Foot)?notes?\s*:\s*)?(?:\((?P<a>[\d{SMALL}]{{1,2}})\)|\[(?P<b>\d{{1,2}})\]|(?P<c>[{SMALL}]{{1,2}})|(?P<d>\d{{1,2}})[.):]"
+                  rf"|(?:foot)?note\s*\(?(?P<e>\d{{1,2}})\)?\s*[:.\-–]?|(?P<f>[*†‡]))\s*(?=\S)", re.I)
+LONG_NOTE = 700  # characters. What is longer is a section, not a note
+
+
+def marks_in(text: str) -> set[str]:
+    """The notes a table points to: '13 (¹)', 'VOL[2]', '(Notes 4, 5)' and '5.5*'."""
+    marks: set[str] = set()
+    # '16 (16)' is a second value, '13 (¹)' is a note.
+    for group in re.findall(rf"\(([{SMALL}]{{1,2}}(?:[,\s]+[{SMALL}]{{1,2}})*)\)|(?<!\d)(?<!\d\s)\((\d(?:[,\s]+\d)*)\)", text):
+        group = "".join(group)
+        marks.update(re.findall(r"\d+", group.translate(PLAIN)))
+    marks.update(f"[{n}]" for group in re.findall(r"\[(\d{1,2}(?:[,\s]+\d{1,2})*)\]", text) for n in re.findall(r"\d+", group))
+    for group in re.findall(r"\bnotes?\s*\(?(\d{1,2}(?:(?:\s*[,&]\s*|\s+and\s+|\s*,\s*and\s+)\d{1,2})*)", text, re.I):
+        marks.update(re.findall(r"\d+", group))
+    # Without brackets it can also be a power, such as cm² and 10⁵.
+    marks.update(m.translate(PLAIN) for m in re.findall(rf"(?:[A-Za-z]{{3}}|[)\]%]|\s)([{SMALL}]{{1,2}})(?![{SMALL}\w])", text))
+    marks.update(re.findall(r"(?<=\S)([*†‡])(?=\s|$)", text))
+    return marks
+
+
+def mark_of(line: str) -> str | None:
+    found = NOTE.match(line)
+    if not found:
+        return None
+    if found["b"]:
+        return f"[{found['b']}]"
+    return next(found[k] for k in "acdef" if found[k]).translate(PLAIN)
+
+
+def text_with_marks(table: dict) -> str:
+    return "\n".join([table["caption"], table.get("conditions", ""), *table["columns"], *(v for r in table["rows"] for v in r)])
+
+
+def notes_below(table: dict, lines: list[dict], bottom: float, end: float) -> dict[str, str]:
+    """The notes printed between a table and what follows it, for the marks that the table uses."""
+    wanted = marks_in(text_with_marks(table))
+    notes: dict[str, str] = {}
+    current, last = None, None
+    for line in sorted((l for l in lines if bottom - 3 <= l["top"] < end), key=lambda l: l["top"]) if wanted else []:
+        mark, height = mark_of(line["text"]), line["bottom"] - line["top"]
+        if mark and not notes and line["top"] - bottom > 90:
+            break  # too far away to belong to the table
+        near = last is not None and line["top"] - last["bottom"] < 0.9 * max(height, 6)
+        if mark and mark in wanted and mark not in notes:
+            current, notes[mark] = mark, line["text"]
+        elif mark or not near or current and len(notes[current]) + len(line["text"]) > LONG_NOTE or HEADING.match(line["text"]) or CAPTION.match(line["text"]):
+            current = None
+        elif current:
+            notes[current] += " " + line["text"]
+        last = line
+    return notes
+
+
+def notes_further_on(pages: list[dict]) -> None:
+    """Some makers print the notes of all tables together, one or more pages later, as 'Note 4: …'."""
+    named = re.compile(r"^(?:foot)?note\s*\(?(\d{1,2})\)?\s*[:.]\s*\S", re.I)
+    for i, page in enumerate(pages):
+        for table in page["tables"]:
+            text = text_with_marks(table)
+            missing = {m for m in marks_in(text) if m.isdigit() and m not in table.setdefault("notes", {})} if re.search(r"\bnotes?\s*\(?\d", text, re.I) else set()
+            for later in pages[i : i + 8] if missing else []:
+                lines = later["text"].split("\n")
+                for n, line in enumerate(lines):
+                    found = named.match(line)
+                    if not found or found[1] not in missing:
+                        continue
+                    note = line
+                    for more in lines[n + 1 : n + 6]:
+                        if NOTE.match(more) or HEADING.match(more) or CAPTION.match(more) or re.search(r"[.!]$", note) or len(note) + len(more) > LONG_NOTE:
+                            break
+                        note += " " + more
+                    table["notes"][found[1]] = note
+                    missing.discard(found[1])
 
 
 # ---------- whole document ----------
@@ -534,9 +696,22 @@ def read_pages(job: tuple[bytes, set]) -> list[dict]:
             if real and not caption and KIND_OF_TABLE.search(above := line_above(chars, t["box"])) and len(above) < 100:
                 caption = above  # 'Maximum Ratings (@ TA = 25°C)' says what the values are
             if real:
-                tables.append({"caption": caption, "continued": False, "kind": t["kind"],
-                               "box": [round(v, 1) for v in t["box"]], **grid})
+                general = conditions_above(body, t["box"])
+                if general and general not in caption:
+                    grid["conditions"] = "; ".join(filter(None, [general, grid.get("conditions", "")]))
+                tables.extend({"caption": caption, "continued": False, "kind": t["kind"],
+                               "box": [round(v, 1) for v in t["box"]], **part} for part in parts_of(grid))
         outside = [c for c in chars if not any(inside(c, t["box"]) for t in tables)]
+        around = lines_of(outside)
+        columns = side_by_side(around, width)
+        for t in tables:
+            below = [o["box"][1] for o in tables if o["box"][1] >= t["box"][3] - 3 and o["box"][0] < t["box"][2] and o["box"][2] > t["box"][0]]
+            beside = around
+            if columns:  # the text next to the table is about something else
+                middle = columns[0]
+                left = (t["box"][0] + t["box"][2]) / 2 < middle
+                beside = lines_of([c for c in outside if (c["x0"] < middle) == left])
+            t["notes"] = notes_below(t, beside, t["box"][3], min(below, default=height))
         out.append({"page": number, "text": text_of(outside, width), "tables": tables})
     return out
 
@@ -552,16 +727,22 @@ def join_continued(pages: list[dict]) -> None:
             same_shape = previous and len(previous["lefts"]) == len(t["lefts"]) \
                 and max(abs(a - b) for a, b in zip(previous["lefts"], t["lefts"])) < 5
             if n == 0 and same_shape and not CAPTION.match(t["caption"]):
-                if any(t["columns"]) and t["columns"] != previous["columns"]:
+                own = heading_again(t["columns"], previous["columns"])  # the same table for other conditions
+                if not own and any(t["columns"]) and t["columns"] != previous["columns"]:
                     t["rows"].insert(0, t["columns"])  # it was a row, not a heading
-                t.update(caption=previous["caption"], columns=previous["columns"], continued=True)
+                t.update(caption=previous["caption"], columns=t["columns"] if own else previous["columns"], continued=True)
+                t["conditions"] = t.get("conditions") or previous.get("conditions", "")
                 # A row name can be printed only on the second page of a split cell.
                 if previous["rows"] and not previous["rows"][-1][0] and t["rows"][0][0]:
                     previous["rows"][-1][0] = t["rows"][0][0]
+                # The notes of a table over several pages stand below its last part, or below each.
+                before, after = previous.get("notes", {}), t.get("notes", {})
+                previous["notes"], t["notes"] = {**after, **before}, {**before, **after}
         previous = page["tables"][-1] if page["tables"] else None
     for page in pages:
         for t in page["tables"]:
             del t["lefts"]
+    notes_further_on(pages)
 
 
 def sample_of(total: int) -> list[int]:

@@ -1,4 +1,4 @@
-/** PDFs the user marked as private. Nothing from them is sent to Google.
+/** PDFs the user marked as private. Nothing from them is sent to Google or Groq.
  * The mark stays when a PDF is deleted, so the same file is still private when it is dropped again. */
 
 import type { Database } from "./db";

@@ -13,7 +13,7 @@ Datasheets run to hundreds of pages, and engineers lose time searching them for 
     Find      dropped PDF, link, or part number -> KiCad parts list or maker's website
     Check     is it readable, and does it look like a datasheet? -> continue, or ask the user
     Prepare   PDF -> text and tables by page -> passages -> embeddings -> PostgreSQL
-    Answer    question -> keyword + meaning search -> 8 passages -> LLM -> checks -> answer with pages
+    Answer    question -> keyword + meaning search -> 12 passages -> LLM -> checks -> answer with pages
 
 - **Any chip.** 19,400 part numbers link to 7,800 datasheets. A PDF link or file works too. Addresses inside the local network are refused.
 - **The PDF is checked first.** Rules look for what datasheets contain, such as maximum ratings, electrical characteristics and pin tables. In a test with 20 PDFs, all 12 datasheets were accepted, and all 8 other documents (papers, a tax form, a tutorial) were refused. The rules also know datasheets of finished products, such as sensors, cameras and meters: 8 of 8 that were not used for tuning were accepted, and 8 of 8 new other documents were refused. The check runs locally, so a refused PDF is never sent to Google. For a dropped PDF, only the passages that match a question are sent.
@@ -22,17 +22,21 @@ Datasheets run to hundreds of pages, and engineers lose time searching them for 
 - **Two searches, combined.** BM25 in SQL finds pin names and register addresses. pgvector finds passages worded differently from the question. Reciprocal rank fusion merges them.
 - **Follow-up questions cost nothing extra.** Rules, not a model, decide if a question such as "and at 85 °C?" leans on the one before it. Then both are searched and sent together. A question that stands alone is handled as if it were the first.
 - **Private PDFs stay on the computer.** The server checks the mark before anything else, so neither the question nor any text of the PDF reaches the LLM. The reader gets the matching pages by keyword search.
-- **The LLM is not trusted.** A cited source must be a passage it was really given, or the answer is dropped. A number that is not printed in the cited text gets a warning.
-- **Minimum is not maximum.** The answer is compared with the columns of the cited table, so a minimum given as the maximum, or mA in place of µA, is noticed. Then the next model is asked. The short answer must also fit its own explanation: if its number is not in there, it is left out. If none does better, the answer comes with a warning and is not saved. On 171 saved answers it gave no false alarm. Of made-up wrong answers it caught 101 of 117 with a value from the wrong column and 74 of 76 with a wrong unit.
+- **The LLM is not trusted.** A cited source must be a passage it was really given, or the answer is dropped. A number that is not printed in the cited text, with the same digits and sign, is not shown. The reader gets the matching pages instead.
+- **Minimum is not maximum.** The answer is compared with the columns of the cited table, so a minimum given as the maximum, or mA in place of µA, is noticed. Then the next model is asked. The short answer must also fit its own explanation: if its number is not in there, it is left out. If none does better, the answer is not shown and not saved. In a live test it once refused a right answer (±35 mA in a maximum column); that is fixed, and on about 400 saved answers it now gives no false alarm. Of made-up wrong answers it caught 101 of 117 with a value from the wrong column and 74 of 76 with a wrong unit.
+- **A value keeps its place.** Headings over several rows become one name for each column, such as "FSR / ±2.048 V". Names printed sideways count, and a second heading inside a table starts a new part. Conditions for a whole table and the notes below it stay with the rows they belong to. The check then also refuses a value from the wrong column or row, such as the noise at another range. All rules look at the layout or at what the question names, and none knows a specific chip.
+- **An unclear datasheet is reported as unclear.** Some tables print a value in the typical column, with a condition that calls it a maximum. The app gives both readings and does not choose. It also says so when the answer calls a value typical or maximum and the datasheet does not.
+- **Each step is timed.** Every reply has the milliseconds for search, model and check, and the tokens of each request. The server log has one line for each question, without its text.
 - **It keeps working at the free limit.** When a model is busy or at its limit it tries the next one. When a model is slow, it asks the next one as well after 2 seconds and uses the first good answer. If none answers, it falls back to showing the best passages.
 
 - **Online, the browser reads the PDF.** The same Python reader runs in the visitor's browser with Pyodide, in several workers, so a dropped PDF is never uploaded and reading costs the server nothing. The passages are kept in IndexedDB and searched there with the same BM25 formula. The server gets only the question and the matching passages, and keeps neither. In a test with seven PDFs, Chrome gave exactly the same passages as the reader on a computer.
 - **Early questions are answered early.** Reading 1,371 pages in the browser takes minutes. A quick text search finds the pages that fit the question, these are read first, and the answer says how many pages were read by then. "Not found" is only said after all pages.
 - **The same question is free.** Good answers about a dropped PDF are kept in the browser with the PDF, and deleted with it.
 - **Links work online too.** Browsers may not read files of other sites, so the server downloads the PDF and streams it to the browser. It refuses addresses inside a network, anything that is not a PDF, and requests from other sites. Nothing is stored.
+- **It can have a backup.** With a key for Groq, an open model answers when every Gemini model is busy or used up. It gets the same rules and its answers the same checks. When a question is too long for the free plan, the last passages are left out, and then the site never says "Not found".
 - **It waits its turn.** The free LLM tier allows a few questions a minute. When every model is at that limit, the server waits as long as Google says and asks again.
 
-Built with Next.js, TypeScript, PDF.js, PostgreSQL with pgvector, Python and Gemini.
+Built with Next.js, TypeScript, PDF.js, PostgreSQL with pgvector, Python and Gemini, with Groq as an optional backup.
 
 ## Results
 

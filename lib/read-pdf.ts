@@ -2,10 +2,11 @@
  * The reading is done by the Python code in prep/, which runs in a few workers at once. */
 
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { find } from "./find";
+import { find, pointsTo, tableOf } from "./find";
 import type { Earlier } from "./follow";
 import { finishMine, getMine, keepMine, type Mine } from "./mine";
 import { indexOf, rank } from "./rank";
+import { isContents, secondLook } from "./second-look";
 import type { Check, Datasheet, Job, Passage } from "./types";
 
 const MOST_BYTES = 60_000_000;
@@ -144,7 +145,10 @@ function readOn(id: string, pages: number, readers: Readers, quick: Quick): Runn
     try {
       const reading = readAll(readers, id, pages, quick, (page) => tell({ page }));
       one.first = reading.first;
-      const passages = await reading.all;
+      // When our reader fails, the plain text is still there.
+      const read = await reading.all.catch((error) => { if (running.get(id) !== one) throw error; console.error(error); return [] as Passage[]; });
+      await quick.done.catch((error) => console.error(error));
+      const passages = secondLook(id, read, quick.texts);
       if (!passages.length) throw new Problem("No readable text was found in this PDF.");
       await finishMine(id, passages);
       running.delete(id);
@@ -241,7 +245,6 @@ export async function checkPdf(file: File, update: (job: Job) => void, link = ""
 
 const LIKELY = 8; // pages that are read first for an early question
 const SOON = 8_000; // when all pages are read by then, an early question waits for them
-const CONTENTS = /\.{5,}|(\. ){5,}/g; // a table of contents has every word and no answer
 
 function readAll(readers: Readers, id: string, total: number, quick: Quick, progress: (pages: number) => void): { all: Promise<Passage[]>; first: Running["first"] } {
   // Each page is looked at once. Then it is known which lines are headers and footers, and the text is made without them.
@@ -277,13 +280,16 @@ function readAll(readers: Readers, id: string, total: number, quick: Quick, prog
   async function first(question: string, earlier: Earlier[]): Promise<First | null> {
     if (soon()) return null;
     await Promise.race([quick.done, new Promise((ok) => setTimeout(ok, 15_000))]).catch(() => {});
-    const plain = quick.texts.flatMap((text, i): Passage[] => (text && (text.match(CONTENTS)?.length ?? 0) <= 5 ? [{ id: `${i + 1}`, page: i + 1, kind: "text", title: "", text, table: null }] : []));
+    const plain = quick.texts.flatMap((text, i): Passage[] => (text && !isContents(text) ? [{ id: `${i + 1}`, page: i + 1, kind: "text", title: "", text, table: null }] : []));
     if (!plain.length) return null;
     const index = indexOf(plain);
     const likely = await find((text, limit) => rank(index, text, limit), question, earlier, LIKELY);
     if (!likely.length) return null;
+    // 'See Table 7-1': the page with that table is read too.
+    const named = new Set(likely.slice(0, 4).flatMap((p) => pointsTo(p.text)));
+    const captions = rank(index, question, plain.length).filter((p) => !likely.includes(p) && p.text.split("\n").some((l) => named.has(tableOf(l.trim()) ?? "")));
     // A table can start on the page before.
-    const wanted = [...new Set(likely.flatMap(({ page }) => [page, Math.max(1, page - 1)]).map((page) => Math.floor((page - 1) / size)))].sort((a, b) => a - b);
+    const wanted = [...new Set([...likely.flatMap(({ page }) => [page, Math.max(1, page - 1)]), ...captions.slice(0, 2).map((p) => p.page)].map((page) => Math.floor((page - 1) / size)))].sort((a, b) => a - b);
     readers.prefer(new Set(wanted.map((i) => i * size + 1)));
     const looked = await Promise.all(wanted.map((i) => groups[i]));
     if (soon()) return null;

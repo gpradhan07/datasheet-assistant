@@ -13,7 +13,7 @@ import { Workspace, type Own } from "./workspace";
 type Opened = { sheet: Datasheet; questions: string[]; isPrivate: boolean; own: Own };
 
 /** Opens a PDF from this browser on the question page. */
-export function MySheet({ id, writesAnswers, version }: { id: string; writesAnswers: boolean; version: string }) {
+export function MySheet({ id, writesAnswers, backup, version }: { id: string; writesAnswers: boolean; backup: boolean; version: string }) {
   const [opened, setOpened] = useState<Opened | "missing" | null>(null);
   const [reading, setReading] = useState<Progress | null>(null); // null: every page was read
 
@@ -65,5 +65,5 @@ export function MySheet({ id, writesAnswers, version }: { id: string; writesAnsw
       </main>
     );
   }
-  return <Workspace sheet={opened.sheet} questions={opened.questions} pdf={opened.own.url} writesAnswers={writesAnswers} seesRatings={false} canMark isPrivate={opened.isPrivate} canDelete own={opened.own} reading={reading} />;
+  return <Workspace sheet={opened.sheet} questions={opened.questions} pdf={opened.own.url} writesAnswers={writesAnswers} backup={backup} seesRatings={false} canMark isPrivate={opened.isPrivate} canDelete own={opened.own} reading={reading} />;
 }
